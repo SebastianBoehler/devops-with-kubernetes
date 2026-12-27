@@ -1,0 +1,32 @@
+# DevOps with Kubernetes
+
+University of Helsinki · [2026 course](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026) · TKT21027
+
+## First deploy
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-2/first-deploy)
+
+Each exercise links to the application at its numbered Git tag. The application README explains how to build and run that version.
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [1.1](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.1/log_output) | [Log output](log_output/) | One random ID per process, with a new timestamp every five seconds. |
+
+## Local cluster
+
+Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.
+
+```sh
+export KUBECONFIG="$(mktemp -d)/config"
+k3d cluster create dwk-helsinki --agents 2 --image rancher/k3s:v1.36.8-k3s1 --api-port 127.0.0.1:16443 --wait
+kubectl wait --for=condition=Ready nodes --all --timeout=90s
+kubectl get nodes
+```
+
+Check for one server and two agents marked `Ready`. Follow the app instructions in the same shell. The image import copies each local build to the cluster nodes.
+
+When finished, remove the lab with `k3d cluster delete dwk-helsinki` and close the shell.
+
+## AI use
+
+I used Codex to read the course instructions, set up the local cluster, implement the examples and check their behavior with Docker and kubectl.
