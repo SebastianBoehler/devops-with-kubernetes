@@ -24,6 +24,7 @@ Each exercise links to the application at its numbered Git tag. The application 
 | [1.5](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.5/todo_app) | [Todo app](todo_app/) | Forward port 8080 to the Pod and open `/` in a browser. |
 | [1.6](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.6/todo_app) | [Todo app](todo_app/) | Open the NodePort Service on local port 8082. |
 | [1.7](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.7/log_output) | [Log output](log_output/) | Compare the UUID at `/status` with the Pod logs. |
+| [1.8](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.8/todo_app) | [Todo app](todo_app/) | Reach `/` through Ingress after switching the Service to ClusterIP. |
 
 ## Local cluster
 
@@ -32,7 +33,7 @@ Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 
 ```sh
 export KUBECONFIG="$(mktemp -d)/config"
 k3d cluster create dwk-helsinki --agents 2 --image rancher/k3s:v1.36.8-k3s1 --api-port 127.0.0.1:16443 \
-  --port 127.0.0.1:8082:30080@agent:0 --port 127.0.0.1:8081:80@loadbalancer --wait
+  --port 127.0.0.1:8081:80@loadbalancer --wait
 kubectl wait --for=condition=Ready nodes --all --timeout=90s
 kubectl get nodes
 ```

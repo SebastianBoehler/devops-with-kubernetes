@@ -14,8 +14,8 @@ kubectl logs deployment/todo-app
 
 Look for `Server started in port 3000`. The [Deployment](manifests/deployment.yaml) sets `PORT` inside the Pod.
 
-## Check the NodePort Service
+## Check the Ingress
 
-Open [http://127.0.0.1:8082/](http://127.0.0.1:8082/). You should see `Todo app` without running `kubectl port-forward`.
+Open [http://127.0.0.1:8081/](http://127.0.0.1:8081/). You should see `Todo app`.
 
-k3d maps local port 8082 to port 30080 on the first agent. The [Service](manifests/service.yaml) selects Pods with the label `app: todo-app` and sends traffic to port 3000.
+The [Ingress](manifests/ingress.yaml) matches only `/`. It forwards requests to port 80 of the [ClusterIP Service](manifests/service.yaml), which sends them to port 3000 on the Pod.
