@@ -2,11 +2,11 @@
 
 The writer creates a UUID at startup and replaces `/status/current.txt` every five seconds. The reader serves that file from the same Pod through a read-only mount of the shared `emptyDir`.
 
-After [starting the cluster](../README.md#local-cluster), run these commands from `log_output/`.
+Set up the [shared volume](../README.md#shared-counter-storage) and deploy [Ping-pong](../ping_pong/). Then run these commands from `log_output/`.
 
 ```sh
-docker build -t dwk-log-output:1.10 .
-k3d image import dwk-log-output:1.10 -c dwk-helsinki
+docker build -t dwk-log-output:1.11 .
+k3d image import dwk-log-output:1.11 -c dwk-helsinki
 kubectl apply -f manifests/
 kubectl rollout status deployment/log-output
 kubectl logs -f deployment/log-output -c writer
@@ -18,7 +18,7 @@ Watch two lines. The timestamp changes and the ID stays the same. Press Ctrl-C t
 
 Open [http://127.0.0.1:8081/status](http://127.0.0.1:8081/status). The [Ingress](manifests/ingress.yaml) routes this path to the [Service](manifests/service.yaml). Compare the line with the writer logs. It changes every five seconds, independently of page refreshes.
 
-The same Ingress also routes `/pingpong` to the [ping-pong application](../ping_pong/README.md) once you deploy it.
+The second line reads the request count from the persistent volume. Visit [/pingpong](http://127.0.0.1:8081/pingpong), then refresh `/status` to see the increment.
 
 ## Replace the Pod
 
@@ -32,4 +32,4 @@ kubectl wait --for=delete "$old_pod" --timeout=90s
 kubectl logs -f deployment/log-output -c writer
 ```
 
-Compare the UUID before and after the restart. The replacement Pod has a fresh volume and the writer generates a new UUID.
+Compare the UUID before and after the restart. The replacement Pod has a fresh `emptyDir` and the writer generates a new UUID. The persistent request count stays the same.

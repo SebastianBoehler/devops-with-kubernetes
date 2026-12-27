@@ -34,6 +34,7 @@ Each exercise links to the application at its numbered Git tag. The application 
 | Exercise | Application | What to check |
 | --- | --- | --- |
 | [1.10](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.10/log_output) | [Log output](log_output/) | One container writes a line every five seconds. The other serves it at `/status`. |
+| [1.11](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.11/log_output) | [Log output](log_output/) | Compare the shared request count with [Ping-pong](ping_pong/) before and after replacing both Pods. |
 
 ## Local cluster
 
@@ -57,6 +58,18 @@ kubectl rollout status -n kube-system deployment/traefik --timeout=180s
 ```
 
 When finished, remove the lab with `k3d cluster delete dwk-helsinki` and close the shell.
+
+## Shared counter storage
+
+After starting the cluster, run these commands from the repository root.
+
+```sh
+docker exec k3d-dwk-helsinki-agent-0 mkdir -p /tmp/dwk-counter
+kubectl apply -f storage/
+kubectl wait --for=jsonpath='{.status.phase}'=Bound pvc/ping-count --timeout=60s
+```
+
+Deploy [Ping-pong](ping_pong/) first to initialize the file, then [Log output](log_output/). Both Pods use the same local volume on the first agent. The counter survives Pod replacement. Deleting the k3d cluster removes the agent and its data.
 
 ## AI use
 

@@ -1,17 +1,19 @@
 # Ping-pong
 
-Start the [local cluster](../README.md#local-cluster) and deploy [Log output](../log_output/README.md) in the same namespace. The two apps share [one Ingress](../log_output/manifests/ingress.yaml).
-
-From `ping_pong/`, run the following commands in the same shell.
+Start the [local cluster](../README.md#local-cluster) and prepare the [shared counter storage](../README.md#shared-counter-storage). Run these commands from `ping_pong/`.
 
 ```sh
-docker build -t dwk-ping-pong:1.9 .
-k3d image import dwk-ping-pong:1.9 -c dwk-helsinki
+docker build -t dwk-ping-pong:1.11 .
+k3d image import dwk-ping-pong:1.11 -c dwk-helsinki
 kubectl apply -f manifests/
-kubectl apply -f ../log_output/manifests/ingress.yaml
 kubectl rollout status deployment/ping-pong
 ```
 
-Open [the counter](http://127.0.0.1:8081/pingpong) in a browser. The first request returns `pong 0`. Refresh to see `pong 1`. Each GET to `/pingpong` increments the in-memory counter. Replacing the Pod resets it.
+Deploy [Log output](../log_output/) to install the shared Ingress. On a new volume, the first [request](http://127.0.0.1:8081/pingpong) returns `pong 0` and [the status page](http://127.0.0.1:8081/status) shows `Ping / Pongs: 1`.
 
-Check [Log output](http://127.0.0.1:8081/status) on the same port. Requests to `/status` do not affect the counter.
+The Deployment replaces the old Pod before starting the next one so only one process writes to the file. Restart the Pod and check that the next request returns `pong 1`.
+
+```sh
+kubectl rollout restart deployment/ping-pong
+kubectl rollout status deployment/ping-pong
+```

@@ -1,6 +1,18 @@
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
-let count = 0;
+const file = '/counter/requests.txt';
+
+function saveCount(count) {
+  writeFileSync(`${file}.tmp`, String(count));
+  renameSync(`${file}.tmp`, file);
+}
+
+if (!existsSync(file)) saveCount(0);
+let count = Number(readFileSync(file, 'utf8'));
+if (!Number.isSafeInteger(count) || count < 0) {
+  throw new Error('Invalid stored ping count');
+}
 
 createServer((request, response) => {
   if (request.url !== '/pingpong') {
@@ -11,6 +23,15 @@ createServer((request, response) => {
   if (request.method !== 'GET') {
     response.writeHead(405, { Allow: 'GET' });
     response.end();
+    return;
+  }
+
+  try {
+    saveCount(count + 1);
+  } catch (error) {
+    console.error(error);
+    response.writeHead(500);
+    response.end('Could not save ping count\n');
     return;
   }
 

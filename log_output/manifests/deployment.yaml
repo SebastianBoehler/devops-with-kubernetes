@@ -17,20 +17,26 @@ spec:
       volumes:
         - name: status
           emptyDir: {}
+        - name: counter
+          persistentVolumeClaim:
+            claimName: ping-count
       containers:
         - name: writer
-          image: dwk-log-output:1.10
+          image: dwk-log-output:1.11
           imagePullPolicy: Never
           command: ["node", "writer.mjs"]
           volumeMounts:
             - name: status
               mountPath: /status
         - name: reader
-          image: dwk-log-output:1.10
+          image: dwk-log-output:1.11
           imagePullPolicy: Never
           ports:
             - containerPort: 3000
           volumeMounts:
             - name: status
               mountPath: /status
+              readOnly: true
+            - name: counter
+              mountPath: /counter
               readOnly: true

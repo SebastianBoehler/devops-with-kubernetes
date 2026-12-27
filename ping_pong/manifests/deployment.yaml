@@ -4,6 +4,8 @@ metadata:
   name: ping-pong
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: ping-pong
@@ -12,9 +14,18 @@ spec:
       labels:
         app: ping-pong
     spec:
+      securityContext:
+        fsGroup: 1000
+      volumes:
+        - name: counter
+          persistentVolumeClaim:
+            claimName: ping-count
       containers:
         - name: ping-pong
-          image: dwk-ping-pong:1.9
+          image: dwk-ping-pong:1.11
+          volumeMounts:
+            - name: counter
+              mountPath: /counter
           imagePullPolicy: Never
           ports:
             - containerPort: 3000
