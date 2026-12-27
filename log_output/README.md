@@ -18,6 +18,8 @@ Watch two lines. The timestamp changes and the ID stays the same. Press Ctrl-C t
 
 Open [http://127.0.0.1:8081/status](http://127.0.0.1:8081/status). The [Ingress](manifests/ingress.yaml) routes this path to the [Service](manifests/service.yaml). Refresh to get a new timestamp. The UUID should match the logs.
 
+The same Ingress also routes `/pingpong` to the [ping-pong application](../ping_pong/README.md) once you deploy it.
+
 ## Replace the Pod
 
 The [Deployment](manifests/deployment.yaml) asks Kubernetes to maintain one replica. Restart it and wait for the previous Pod to disappear so you follow the new process.

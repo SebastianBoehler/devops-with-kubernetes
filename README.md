@@ -25,6 +25,7 @@ Each exercise links to the application at its numbered Git tag. The application 
 | [1.6](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.6/todo_app) | [Todo app](todo_app/) | Open the NodePort Service on local port 8082. |
 | [1.7](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.7/log_output) | [Log output](log_output/) | Compare the UUID at `/status` with the Pod logs. |
 | [1.8](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.8/todo_app) | [Todo app](todo_app/) | Reach `/` through Ingress after switching the Service to ClusterIP. |
+| [1.9](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.9/ping_pong) | [Ping-pong](ping_pong/) | Refresh `/pingpong` and check that `/status` still reaches Log output. |
 
 ## Local cluster
 
