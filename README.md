@@ -11,6 +11,7 @@ Each exercise links to the application at its numbered Git tag. The application 
 | Exercise | Application | What to check |
 | --- | --- | --- |
 | [1.1](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.1/log_output) | [Log output](log_output/) | One random ID per process, with a new timestamp every five seconds. |
+| [1.2](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.2/todo_app) | [Todo app](todo_app/) | The server listens on `PORT` and logs the selected port at startup. |
 
 ## Local cluster
 
