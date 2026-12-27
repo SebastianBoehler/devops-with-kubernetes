@@ -4,6 +4,8 @@ metadata:
   name: todo-app
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: todo-app
@@ -12,9 +14,18 @@ spec:
       labels:
         app: todo-app
     spec:
+      securityContext:
+        fsGroup: 1000
+      volumes:
+        - name: photos
+          persistentVolumeClaim:
+            claimName: todo-photos
       containers:
         - name: todo-app
-          image: dwk-todo-app:1.2
+          image: dwk-todo-app:1.12
+          volumeMounts:
+            - name: photos
+              mountPath: /photos
           imagePullPolicy: Never
           env:
             - name: PORT

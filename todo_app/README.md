@@ -1,21 +1,24 @@
 # Todo app
 
-This HTTP server reads `PORT` at startup. The image sets it to `3000`. To run directly with Node.js 22, use `PORT=8080 node index.mjs`.
+The page displays a random photo from Lorem Picsum. The server caches it on a [persistent volume](manifests/photo-claim.yaml) provisioned by k3s. The first request after ten minutes fetches a new photo.
 
 After [starting the cluster](../README.md#local-cluster), run these commands from `todo_app/`.
 
 ```sh
-docker build -t dwk-todo-app:1.2 .
-k3d image import dwk-todo-app:1.2 -c dwk-helsinki
+docker build -t dwk-todo-app:1.12 .
+k3d image import dwk-todo-app:1.12 -c dwk-helsinki
 kubectl apply -f manifests/
 kubectl rollout status deployment/todo-app
 kubectl logs deployment/todo-app
 ```
 
-Look for `Server started in port 3000`. The [Deployment](manifests/deployment.yaml) sets `PORT` inside the Pod.
+The [Deployment](manifests/deployment.yaml) sets `PORT=3000`. The [Ingress](manifests/ingress.yaml) routes `/` and `/photo.jpg` to this application.
 
-## Check the Ingress
+Open [My todos](http://127.0.0.1:8081/). The Pod needs internet access to fetch a new photo. To check persistence, reload the page, then replace the Pod.
 
-Open [http://127.0.0.1:8081/](http://127.0.0.1:8081/). You should see `Todo app`.
+```sh
+kubectl rollout restart deployment/todo-app
+kubectl rollout status deployment/todo-app
+```
 
-The [Ingress](manifests/ingress.yaml) matches only `/`. It forwards requests to port 80 of the [ClusterIP Service](manifests/service.yaml), which sends them to port 3000 on the Pod.
+Reload within ten minutes of the first request. The photo should stay the same.
