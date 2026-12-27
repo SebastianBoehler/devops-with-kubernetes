@@ -15,6 +15,14 @@ Each exercise links to the application at its numbered Git tag. The application 
 | [1.3](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.3/log_output) | [Log output](log_output/) | Apply the Deployment manifest, restart it and compare the UUIDs. |
 | [1.4](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.4/todo_app) | [Todo app](todo_app/) | Deploy from YAML and verify the HTTP response inside the Pod. |
 
+## Introduction to networking
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-2/introduction-to-networking)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [1.5](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.5/todo_app) | [Todo app](todo_app/) | Forward port 8080 to the Pod and open `/` in a browser. |
+
 ## Local cluster
 
 Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.
