@@ -9,12 +9,62 @@
     main { max-width: 40rem; margin: 0 auto; padding: clamp(1.25rem, 5vw, 3rem) 1.25rem; }
     h1 { margin: 0 0 1.25rem; font: 500 clamp(2.6rem, 8vw, 4rem)/1.1 Georgia, serif; letter-spacing: -.045em; }
     img { display: block; width: 100%; height: auto; border-radius: .75rem; }
+    form { display: flex; gap: .6rem; margin: 1.5rem 0 1rem; }
+    input, button { font: inherit; }
+    input[type=text] {
+      flex: 1; min-width: 0; padding: .8rem 1rem; color: inherit;
+      border: 1px solid #b5bdb4; border-radius: .6rem; background: white;
+    }
+    button {
+      background: #185346; color: white; font-weight: 600; cursor: pointer;
+      border: 0; border-radius: .6rem; padding: .8rem 1.35rem;
+    }
+    button:hover { background: #0e3c33; }
+    :focus-visible { outline: 3px solid #bc591e; outline-offset: 3px; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { border-bottom: 1px solid #d6d9ce; }
+    label { display: flex; align-items: center; gap: .8rem; padding: .9rem .25rem; cursor: pointer; overflow-wrap: anywhere; }
+    input[type=checkbox] { width: 1.2rem; height: 1.2rem; margin: 0; flex: none; accent-color: #185346; }
+    label:has(:checked) { color: #5f6b64; text-decoration: line-through; }
   </style>
 </head>
 <body>
   <main>
     <h1>My todos</h1>
     <img src="/photo.jpg" width="1200" height="640" alt="Random photograph from Lorem Picsum">
+    <form>
+      <input type="text" name="todo" aria-label="New todo" placeholder="Add a todo" maxlength="140" required>
+      <button type="submit">Send</button>
+    </form>
+    <ul aria-label="Todos"></ul>
   </main>
+  <script>
+    const list = document.querySelector('ul');
+    const form = document.querySelector('form');
+    const input = form.elements.todo;
+
+    function addTodo(text) {
+      const item = document.createElement('li');
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      label.append(checkbox, text);
+      item.append(label);
+      list.append(item);
+    }
+
+    addTodo('Return the library books');
+    addTodo('Pick up coffee beans');
+    addTodo('Take a walk by the river');
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text || text.length > input.maxLength) return;
+      addTodo(text);
+      form.reset();
+      input.focus();
+    });
+  </script>
 </body>
 </html>

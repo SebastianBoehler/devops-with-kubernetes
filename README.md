@@ -36,6 +36,7 @@ Each exercise links to the application at its numbered Git tag. The application 
 | [1.10](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.10/log_output) | [Log output](log_output/) | One container writes a line every five seconds. The other serves it at `/status`. |
 | [1.11](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.11/log_output) | [Log output](log_output/) | Compare the shared request count with [Ping-pong](ping_pong/) before and after replacing both Pods. |
 | [1.12](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.12/todo_app) | [Todo app](todo_app/) | Reload the page and replace the Pod to check the ten-minute photo cache. |
+| [1.13](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.13/todo_app) | [Todo app](todo_app/) | Enter a todo of up to 140 characters and add it to the list. |
 
 ## Local cluster
 
