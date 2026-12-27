@@ -7,7 +7,7 @@ After [starting the cluster](../README.md#local-cluster), run these commands fro
 ```sh
 docker build -t dwk-todo-app:1.2 .
 k3d image import dwk-todo-app:1.2 -c dwk-helsinki
-kubectl create deployment todo-app --image=dwk-todo-app:1.2
+kubectl apply -f manifests/deployment.yaml
 kubectl rollout status deployment/todo-app
 kubectl logs deployment/todo-app
 ```
@@ -19,3 +19,5 @@ kubectl exec deployment/todo-app -- node -e 'fetch("http://127.0.0.1:" + process
 ```
 
 The response should say `Todo app`.
+
+The [Deployment](manifests/deployment.yaml) sets `PORT` for the process. The `containerPort` field documents where the process listens inside the Pod. It does not expose a port on your Mac.
