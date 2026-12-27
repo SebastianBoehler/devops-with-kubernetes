@@ -23,6 +23,7 @@ Each exercise links to the application at its numbered Git tag. The application 
 | --- | --- | --- |
 | [1.5](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.5/todo_app) | [Todo app](todo_app/) | Forward port 8080 to the Pod and open `/` in a browser. |
 | [1.6](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.6/todo_app) | [Todo app](todo_app/) | Open the NodePort Service on local port 8082. |
+| [1.7](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.7/log_output) | [Log output](log_output/) | Compare the UUID at `/status` with the Pod logs. |
 
 ## Local cluster
 
@@ -37,6 +38,13 @@ kubectl get nodes
 ```
 
 Check for one server and two agents marked `Ready`. Follow the app instructions in the same shell. The image import copies each local build to the cluster nodes.
+
+For Ingress exercises, wait for the Traefik controller before opening port 8081. On a new cluster, k3s installs it after the nodes become ready.
+
+```sh
+kubectl wait -n kube-system --for=create deployment/traefik --timeout=180s
+kubectl rollout status -n kube-system deployment/traefik --timeout=180s
+```
 
 When finished, remove the lab with `k3d cluster delete dwk-helsinki` and close the shell.
 
