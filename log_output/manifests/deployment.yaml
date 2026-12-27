@@ -12,9 +12,25 @@ spec:
       labels:
         app: log-output
     spec:
+      securityContext:
+        fsGroup: 1000
+      volumes:
+        - name: status
+          emptyDir: {}
       containers:
-        - name: log-output
-          image: dwk-log-output:1.7
+        - name: writer
+          image: dwk-log-output:1.10
+          imagePullPolicy: Never
+          command: ["node", "writer.mjs"]
+          volumeMounts:
+            - name: status
+              mountPath: /status
+        - name: reader
+          image: dwk-log-output:1.10
           imagePullPolicy: Never
           ports:
             - containerPort: 3000
+          volumeMounts:
+            - name: status
+              mountPath: /status
+              readOnly: true

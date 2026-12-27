@@ -1,26 +1,20 @@
-import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 
-const id = randomUUID();
-
-function status() {
-  return `${new Date().toISOString()}: ${id}`;
-}
-
-function logOutput() {
-  console.log(status());
-}
-
-logOutput();
-setInterval(logOutput, 5000);
-
-createServer((request, response) => {
+createServer(async (request, response) => {
   if (request.method !== 'GET' || request.url !== '/status') {
     response.writeHead(404);
     response.end();
     return;
   }
 
-  response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-  response.end(`${status()}\n`);
+  try {
+    const status = await readFile('/status/current.txt', 'utf8');
+    response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end(status);
+  } catch (error) {
+    console.error(error);
+    response.writeHead(error.code === 'ENOENT' ? 503 : 500);
+    response.end('Status unavailable\n');
+  }
 }).listen(3000);

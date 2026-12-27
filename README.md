@@ -27,6 +27,14 @@ Each exercise links to the application at its numbered Git tag. The application 
 | [1.8](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.8/todo_app) | [Todo app](todo_app/) | Reach `/` through Ingress after switching the Service to ClusterIP. |
 | [1.9](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.9/ping_pong) | [Ping-pong](ping_pong/) | Refresh `/pingpong` and check that `/status` still reaches Log output. |
 
+## Introduction to storage
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-2/introduction-to-storage)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [1.10](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.10/log_output) | [Log output](log_output/) | One container writes a line every five seconds. The other serves it at `/status`. |
+
 ## Local cluster
 
 Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.
