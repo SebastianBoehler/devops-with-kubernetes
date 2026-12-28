@@ -67,6 +67,47 @@ For this lab I would keep the [PostgreSQL StatefulSet](../postgres/postgres.yaml
 
 The disk survives Pod replacement, but deleting the claim can delete the disk. If someone deletes a todo by mistake, the disk also records that deletion. Either way, recovery needs a separate copy.
 
+## 3.10 Daily PostgreSQL backup
+
+The [CronJob](gke/backup.yaml) runs at 02:00 UTC every day. The PostgreSQL 17 init container writes a custom-format dump to an `emptyDir`. Only after the dump succeeds does the upload container copy it to Cloud Storage. It mounts the archive read-only and has no database password. Each upload uses a UTC timestamp and a generation precondition to prevent overwrites.
+
+Install the backup once in `project`, separately from preview deployments. Start with the running Todo database above. Enable [Workload Identity Federation for GKE](https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity) on the cluster and the GKE metadata server on the node pool. Use a new, globally unique bucket name in `BUCKET`, without `gs://`. Run from the repository root with `PROJECT_ID` and `REGION` set.
+
+```sh
+PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
+gcloud storage buckets create "gs://$BUCKET" --project="$PROJECT_ID" --location="$REGION" \
+  --uniform-bucket-level-access --public-access-prevention
+gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" \
+  --member="principal://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$PROJECT_ID.svc.id.goog/subject/ns/project/sa/todo-backup" \
+  --role=roles/storage.objectCreator
+kubectl -n project create configmap todo-backup --from-literal=bucket="$BUCKET"
+kubectl apply -f todo_app/gke/backup.yaml
+```
+
+The service account can create objects in this bucket. Use your own authorized account to list and download them. Add a todo, then trigger a run without waiting for the schedule.
+
+```sh
+job="backup-check-$(date +%s)"
+kubectl -n project create job --from=cronjob/todo-backup "$job"
+kubectl -n project wait --for=condition=complete "job/$job" --timeout=10m
+kubectl -n project logs "job/$job" -c upload
+gcloud storage ls -l "gs://$BUCKET/"
+```
+
+Set `OBJECT` to the full `gs://` URL of the new dump. Restore it to a fresh database and check the saved todo before removing the test database.
+
+```sh
+archive=$(mktemp)
+gcloud storage cp "$OBJECT" "$archive"
+kubectl -n project exec postgres-0 -- createdb -U postgres restore_check
+kubectl -n project exec -i postgres-0 -- pg_restore -U postgres --exit-on-error -d restore_check < "$archive"
+kubectl -n project exec postgres-0 -- psql -U postgres -d restore_check -c 'SELECT id, text FROM todos ORDER BY id'
+kubectl -n project exec postgres-0 -- dropdb -U postgres restore_check
+rm "$archive"
+```
+
+Keep downloaded dumps outside Git. When retiring the lab, delete the CronJob and ServiceAccount with `kubectl delete -f todo_app/gke/backup.yaml` and the ConfigMap with `kubectl -n project delete configmap todo-backup`. The bucket survives cluster deletion. Set a retention policy for real backups or remove disposable lab objects and the bucket after testing.
+
 ## Local cluster
 
 Start the [local cluster](../README.md#local-cluster) and deploy the [Todo backend](../todo_backend/) first. Run these commands from `todo_app/`.

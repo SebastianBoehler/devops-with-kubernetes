@@ -112,6 +112,7 @@ Each exercise links to the application at its numbered Git tag. The application 
 | Exercise | Application | What to check |
 | --- | --- | --- |
 | [3.9](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.9/todo_app) | [Todo app](todo_app/) | Compare [Cloud SQL and self-managed PostgreSQL](todo_app/#39-dbaas-vs-diy) for the Todo database. |
+| [3.10](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.10/todo_app) | [Todo app](todo_app/) | Run the [daily backup](todo_app/#310-daily-postgresql-backup) and restore the archive into a separate database. |
 
 ### GKE setup
 

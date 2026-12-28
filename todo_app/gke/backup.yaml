@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: todo-backup
+  namespace: project
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: todo-backup
+  namespace: project
+spec:
+  schedule: "0 2 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          serviceAccountName: todo-backup
+          restartPolicy: Never
+          volumes:
+            - name: archive
+              emptyDir: {}
+          initContainers:
+            - name: dump
+              image: postgres:17
+              envFrom:
+                - configMapRef:
+                    name: postgres-client
+                - secretRef:
+                    name: postgres-password
+              command: ["/bin/sh", "-ec"]
+              args:
+                - pg_dump --no-password --format=custom --file="/backup/todos-$(date -u +%Y%m%dT%H%M%SZ).dump"
+              volumeMounts:
+                - name: archive
+                  mountPath: /backup
+          containers:
+            - name: upload
+              image: gcr.io/google.com/cloudsdktool/google-cloud-cli:596.0.2-stable
+              env:
+                - name: BUCKET
+                  valueFrom:
+                    configMapKeyRef:
+                      name: todo-backup
+                      key: bucket
+              command: ["/bin/sh", "-ec"]
+              args:
+                - gcloud storage cp --if-generation-match=0 /backup/*.dump "gs://$BUCKET/"
+              volumeMounts:
+                - name: archive
+                  mountPath: /backup
+                  readOnly: true
