@@ -9,9 +9,10 @@ Start the [local cluster](../README.md#local-cluster) and deploy the [Todo backe
 ```sh
 docker build -t dwk-todo-app:2.2 .
 k3d image import dwk-todo-app:2.2 -c dwk-helsinki
+kubectl apply -f ../namespaces/project.yaml
 kubectl apply -f manifests/
-kubectl rollout status deployment/todo-app
-kubectl logs deployment/todo-app
+kubectl -n project rollout status deployment/todo-app
+kubectl -n project logs deployment/todo-app
 ```
 
 The [Deployment](manifests/deployment.yaml) sets `PORT=3000`. The [Ingress](manifests/ingress.yaml) routes `/` and `/photo.jpg` to this application and `/todos` to the backend.
@@ -19,8 +20,8 @@ The [Deployment](manifests/deployment.yaml) sets `PORT=3000`. The [Ingress](mani
 Open [My todos](http://127.0.0.1:8081/). The Pod needs internet access to fetch a new photo. To check persistence, reload the page, then replace the Pod.
 
 ```sh
-kubectl rollout restart deployment/todo-app
-kubectl rollout status deployment/todo-app
+kubectl -n project rollout restart deployment/todo-app
+kubectl -n project rollout status deployment/todo-app
 ```
 
 Reload within ten minutes of the first request. The photo should stay the same.

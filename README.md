@@ -54,6 +54,7 @@ Each exercise links to the application at its numbered Git tag. The application 
 | Exercise | Application | What to check |
 | --- | --- | --- |
 | [2.3](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.3/log_output) | [Log output](log_output/) and [Ping-pong](ping_pong/) | Run `kubectl -n exercises get deploy,svc,ingress` to see both apps and their shared Ingress. |
+| [2.4](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.4/todo_app) | [Todo app](todo_app/) and [Todo backend](todo_backend/) | Run `kubectl -n project get deploy,svc,ingress,pvc` to see the project and its photo storage claim. |
 
 ## Local cluster
 

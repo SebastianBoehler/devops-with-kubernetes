@@ -5,8 +5,9 @@ After [starting the cluster](../README.md#local-cluster), run these commands fro
 ```sh
 docker build -t dwk-todo-backend:2.2 .
 k3d image import dwk-todo-backend:2.2 -c dwk-helsinki
+kubectl apply -f ../namespaces/project.yaml
 kubectl apply -f manifests/
-kubectl rollout status deployment/todo-backend
+kubectl -n project rollout status deployment/todo-backend
 ```
 
 Deploy the [Todo app](../todo_app/) in the same namespace. Its Ingress sends `/todos` requests to this Service.
