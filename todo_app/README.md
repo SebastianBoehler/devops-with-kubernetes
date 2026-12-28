@@ -41,7 +41,7 @@ The [workflow](../.github/workflows/deploy.yaml) builds and deploys all three im
 `main` uses `project`. A branch such as `demo` gets `todo-demo` with its own Gateway, database password and disks. Use valid Kubernetes namespace names for branches. [Long names](gke/branch.sh) over 58 characters use a hash to fit the namespace limit. Repeated pushes reuse the branch's password and storage.
 
 1. Complete the GKE setup above through creation of the database Secret. Use a dedicated lab cluster because the deployer can create namespaces and manage workloads across the cluster. Keep the `dwk` repository in the cluster's region.
-2. Configure [Workload Identity Federation](https://github.com/google-github-actions/auth#workload-identity-federation-through-a-service-account) for this repository, the `gke` environment and the deployment workflow on trusted branch pushes. Give the service account Cluster Viewer on the project and Artifact Registry Writer on the repository.
+2. Configure [Workload Identity Federation](https://github.com/google-github-actions/auth#workload-identity-federation-through-a-service-account) for this repository, the `gke` environment and the deployment workflow on trusted branch pushes. Also allow the deletion workflow on the default branch for `delete` events. Give the service account Cluster Viewer on the project and Artifact Registry Writer on the repository.
 3. Set `SERVICE_ACCOUNT` to the deployer's email. As the cluster administrator, grant the [cluster role](gke/deployer.yaml) once.
 
 ```sh
@@ -50,7 +50,9 @@ kubectl create clusterrolebinding todo-deployer --clusterrole=todo-deployer --us
 ```
 
 4. Allow `main` and trusted preview branches in the GitHub environment `gke`. Set its secrets `GKE_PROJECT`, `GKE_ZONE`, `GKE_CLUSTER`, `SERVICE_ACCOUNT` and `WORKLOAD_IDENTITY_PROVIDER`. The provider value is its full resource name.
-5. Enable the repository variable. Push to `main` and a test branch. Check both addresses with `kubectl get gateways -A`. Add a todo in one environment and verify it only appears there. Remove the variable before tearing down the lab.
+5. Enable the repository variable. Push to `main` and a test branch. Check both addresses with `kubectl get gateways -A`. Add a todo in one environment and verify it only appears there. Delete the test branch while deployment is still enabled.
+
+The [cleanup workflow](../.github/workflows/delete.yaml) runs from `main`. It checks the namespace's `todo-branch` label, removes the route and Gateway, then deletes the preview namespace including its volume claims. Check `kubectl get namespaces` and confirm that the main app still serves its todos. Remove the repository variable before tearing down the lab.
 
 ## Local cluster
 

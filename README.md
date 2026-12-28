@@ -103,6 +103,7 @@ Each exercise links to the application at its numbered Git tag. The application 
 | [3.5](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.5/todo_app) | [Todo app](todo_app/) | Build the project with [Kustomize](kustomization.yaml) and check the photo and todos on GKE. |
 | [3.6](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.6/todo_app) | [Todo app](todo_app/) | A [GitHub Actions workflow](.github/workflows/deploy.yaml) builds and deploys all three images on pushes to `main`. |
 | [3.7](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.7/todo_app) | [Todo app](todo_app/) | Push to a branch and check its separate [environment](todo_app/#automatic-deployment). |
+| [3.8](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.8/todo_app) | [Todo app](todo_app/) | Delete the test branch and verify the [cleanup workflow](.github/workflows/delete.yaml) removes only its environment. |
 
 ### GKE setup
 

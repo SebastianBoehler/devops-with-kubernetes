@@ -1,0 +1,34 @@
+name: Delete Todo preview
+
+on:
+  delete:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  delete-preview:
+    if: vars.GKE_DEPLOY_ENABLED == 'true' && github.event.ref_type == 'branch' && github.event.ref != 'main'
+    concurrency:
+      group: todo-gke-${{ github.event.ref }}
+    runs-on: ubuntu-latest
+    environment: gke
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/gke
+        with:
+          project: ${{ secrets.GKE_PROJECT }}
+          cluster: ${{ secrets.GKE_CLUSTER }}
+          zone: ${{ secrets.GKE_ZONE }}
+          provider: ${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}
+          account: ${{ secrets.SERVICE_ACCOUNT }}
+
+      - name: Delete the branch environment
+        env:
+          BRANCH: ${{ github.event.ref }}
+        run: bash todo_app/gke/delete.sh
