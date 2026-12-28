@@ -34,9 +34,9 @@
 <body>
   <main>
     <h1>My todos</h1>
-    <img src="/photo.jpg" width="1200" height="640" alt="Random photograph from Lorem Picsum">
-    <form>
-      <input type="text" name="todo" aria-label="New todo" placeholder="Add a todo" maxlength="140" required disabled>
+    <img src="{{photoPath}}" width="1200" height="640" alt="Random photograph from Lorem Picsum">
+    <form action="{{todosPath}}">
+      <input type="text" name="todo" aria-label="New todo" placeholder="Add a todo" maxlength="{{maxLength}}" required disabled>
       <button type="submit" disabled>Send</button>
     </form>
     <p role="alert"></p>
@@ -56,7 +56,7 @@
 
     async function loadTodos() {
       try {
-        const response = await fetch('/todos');
+        const response = await fetch(form.action);
         if (!response.ok) throw new Error('Could not load todos');
         const todos = await response.json();
         for (const todo of todos) addTodo(todo.text);
@@ -80,14 +80,14 @@
       event.preventDefault();
       const text = input.value.trim();
       if (!text || text.length > input.maxLength) {
-        message.textContent = 'Enter a todo of 1 to 140 characters.';
+        message.textContent = `Enter a todo of 1 to ${input.maxLength} characters.`;
         return;
       }
 
       message.textContent = '';
       setBusy(true);
       try {
-        const response = await fetch('/todos', {
+        const response = await fetch(form.action, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text }),

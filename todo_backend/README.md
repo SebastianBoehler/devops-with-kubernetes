@@ -3,12 +3,15 @@
 After [starting the cluster](../README.md#local-cluster), run these commands from `todo_backend/`.
 
 ```sh
-docker build -t dwk-todo-backend:2.2 .
-k3d image import dwk-todo-backend:2.2 -c dwk-helsinki
+docker build -t dwk-todo-backend:2.6 .
+k3d image import dwk-todo-backend:2.6 -c dwk-helsinki
 kubectl apply -f ../namespaces/project.yaml
+kubectl apply -f ../config/project.yaml
 kubectl apply -f manifests/
 kubectl -n project rollout status deployment/todo-backend
 ```
+
+The [ConfigMap](../config/project.yaml) gives both apps the same `TODOS_PATH` and `TODO_MAX_LENGTH`. The [Deployment](manifests/deployment.yaml) sets the listening port and the limit on the JSON request length.
 
 Deploy the [Todo app](../todo_app/) in the same namespace. Its Ingress sends `/todos` requests to this Service.
 

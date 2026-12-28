@@ -63,6 +63,7 @@ Each exercise links to the application at its numbered Git tag. The application 
 | Exercise | Application | What to check |
 | --- | --- | --- |
 | [2.5](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.5/log_output) | [Log output](log_output/) | Open `/status` to see the mounted file and `MESSAGE` above the timestamp and count. |
+| [2.6](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.6/todo_app) | [Todo app](todo_app/) and [Todo backend](todo_backend/) | Change `TODO_MAX_LENGTH` in the [ConfigMap](config/project.yaml), reapply it and restart both apps to test the new limit. |
 
 ## Local cluster
 

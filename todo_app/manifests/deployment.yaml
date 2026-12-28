@@ -23,13 +23,26 @@ spec:
             claimName: todo-photos
       containers:
         - name: todo-app
-          image: dwk-todo-app:2.2
+          image: dwk-todo-app:2.6
           volumeMounts:
             - name: photos
               mountPath: /photos
           imagePullPolicy: Never
+          envFrom:
+            - configMapRef:
+                name: todo-config
           env:
             - name: PORT
               value: "3000"
+            - name: PHOTO_PATH
+              value: "/photo.jpg"
+            - name: PHOTO_URL
+              value: "https://picsum.photos/1200/640"
+            - name: PHOTO_FILE
+              value: "/photos/current.jpg"
+            - name: PHOTO_CACHE_MS
+              value: "600000"
+            - name: PHOTO_TIMEOUT_MS
+              value: "15000"
           ports:
             - containerPort: 3000

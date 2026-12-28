@@ -15,7 +15,15 @@ spec:
     spec:
       containers:
         - name: todo-backend
-          image: dwk-todo-backend:2.2
+          image: dwk-todo-backend:2.6
           imagePullPolicy: Never
+          envFrom:
+            - configMapRef:
+                name: todo-config
+          env:
+            - name: PORT
+              value: "3000"
+            - name: MAX_BODY_LENGTH
+              value: "4096"
           ports:
             - containerPort: 3000

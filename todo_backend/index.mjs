@@ -1,5 +1,18 @@
 import { createServer } from 'node:http';
 
+const port = Number(process.env.PORT);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error('Set PORT to an integer between 1 and 65535');
+}
+const { TODOS_PATH } = process.env;
+if (!TODOS_PATH?.startsWith('/')) throw new Error('Set TODOS_PATH to a local URL path');
+const maxLength = Number(process.env.TODO_MAX_LENGTH);
+const maxBodyLength = Number(process.env.MAX_BODY_LENGTH);
+if (!Number.isSafeInteger(maxLength) || maxLength < 1 ||
+    !Number.isSafeInteger(maxBodyLength) || maxBodyLength < 1) {
+  throw new Error('Set TODO_MAX_LENGTH and MAX_BODY_LENGTH to positive integers');
+}
+
 const todos = [];
 
 createServer(async (request, response) => {
@@ -8,7 +21,7 @@ createServer(async (request, response) => {
     response.end(JSON.stringify(data));
   }
 
-  if (request.url !== '/todos') return send(404, { error: 'Not found' });
+  if (request.url !== TODOS_PATH) return send(404, { error: 'Not found' });
   if (request.method === 'GET') return send(200, todos);
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'GET, POST');
@@ -24,7 +37,7 @@ createServer(async (request, response) => {
   try {
     for await (const chunk of request) {
       body += chunk;
-      if (body.length > 4096) return send(413, { error: 'Request too large' });
+      if (body.length > maxBodyLength) return send(413, { error: 'Request too large' });
     }
   } catch (error) {
     console.error(error);
@@ -37,11 +50,11 @@ createServer(async (request, response) => {
   } catch {
     return send(400, { error: 'Invalid JSON' });
   }
-  if (typeof text !== 'string' || !text.trim() || text.length > 140) {
-    return send(400, { error: 'Enter a todo of 1 to 140 characters' });
+  if (typeof text !== 'string' || !text.trim() || text.length > maxLength) {
+    return send(400, { error: `Enter a todo of 1 to ${maxLength} characters` });
   }
 
   const todo = { text: text.trim() };
   todos.push(todo);
   send(201, todo);
-}).listen(3000);
+}).listen(port);

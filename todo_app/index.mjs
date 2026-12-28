@@ -7,7 +7,21 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('Set PORT to an integer between 1 and 65535');
 }
 
-const page = await readFile(new URL('./index.html', import.meta.url));
+const { TODOS_PATH, PHOTO_PATH } = process.env;
+for (const path of [TODOS_PATH, PHOTO_PATH]) {
+  if (!/^\/[a-zA-Z0-9_-][a-zA-Z0-9._/-]*$/.test(path)) {
+    throw new Error('Set TODOS_PATH and PHOTO_PATH to local URL paths');
+  }
+}
+const maxLength = Number(process.env.TODO_MAX_LENGTH);
+if (!Number.isSafeInteger(maxLength) || maxLength < 1) {
+  throw new Error('Set TODO_MAX_LENGTH to a positive integer');
+}
+
+const template = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+const page = template.replace('{{todosPath}}', TODOS_PATH)
+  .replace('{{photoPath}}', PHOTO_PATH)
+  .replace('{{maxLength}}', maxLength);
 
 const server = createServer(async (request, response) => {
   if (request.method === 'GET' && request.url === '/') {
@@ -16,7 +30,7 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  if (request.method === 'GET' && request.url === '/photo.jpg') {
+  if (request.method === 'GET' && request.url === PHOTO_PATH) {
     try {
       const photo = await getPhoto();
       response.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
@@ -33,6 +47,6 @@ const server = createServer(async (request, response) => {
   response.end();
 });
 
-server.listen(port, '0.0.0.0', () => {
+server.listen(port, () => {
   console.log(`Server started in port ${port}`);
 });
