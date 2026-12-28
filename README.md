@@ -56,6 +56,14 @@ Each exercise links to the application at its numbered Git tag. The application 
 | [2.3](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.3/log_output) | [Log output](log_output/) and [Ping-pong](ping_pong/) | Run `kubectl -n exercises get deploy,svc,ingress` to see both apps and their shared Ingress. |
 | [2.4](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.4/todo_app) | [Todo app](todo_app/) and [Todo backend](todo_backend/) | Run `kubectl -n project get deploy,svc,ingress,pvc` to see the project and its photo storage claim. |
 
+## Configuring applications
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-3/configuring-applications)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [2.5](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.5/log_output) | [Log output](log_output/) | Open `/status` to see the mounted file and `MESSAGE` above the timestamp and count. |
+
 ## Local cluster
 
 Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.

@@ -18,20 +18,35 @@ spec:
       volumes:
         - name: status
           emptyDir: {}
+        - name: config
+          configMap:
+            name: log-output-config
+            items:
+              - key: information.txt
+                path: information.txt
       containers:
         - name: writer
-          image: dwk-log-output:2.1
+          image: dwk-log-output:2.5
           imagePullPolicy: Never
           command: ["node", "writer.mjs"]
           volumeMounts:
             - name: status
               mountPath: /status
         - name: reader
-          image: dwk-log-output:2.1
+          image: dwk-log-output:2.5
           imagePullPolicy: Never
+          env:
+            - name: MESSAGE
+              valueFrom:
+                configMapKeyRef:
+                  name: log-output-config
+                  key: MESSAGE
           ports:
             - containerPort: 3000
           volumeMounts:
             - name: status
               mountPath: /status
+              readOnly: true
+            - name: config
+              mountPath: /config
               readOnly: true
