@@ -35,4 +35,4 @@ kubectl -n exercises wait --for=delete "$old_pod" --timeout=90s
 kubectl -n exercises logs -f deployment/log-output -c writer
 ```
 
-Compare the UUID before and after the restart. The replacement Pod has a fresh `emptyDir` and the writer generates a new UUID. The count stays the same because it lives in the separate Ping-pong Pod.
+Compare the UUID before and after the restart. The replacement Pod has a fresh `emptyDir` and the writer generates a new UUID. The count stays the same because Ping-pong stores it in PostgreSQL.

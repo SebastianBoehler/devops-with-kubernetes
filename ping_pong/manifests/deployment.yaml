@@ -15,7 +15,12 @@ spec:
     spec:
       containers:
         - name: ping-pong
-          image: dwk-ping-pong:2.1
+          image: dwk-ping-pong:2.7
           imagePullPolicy: Never
+          envFrom:
+            - configMapRef:
+                name: postgres-client
+            - secretRef:
+                name: postgres-password
           ports:
             - containerPort: 3000

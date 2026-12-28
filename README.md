@@ -65,6 +65,14 @@ Each exercise links to the application at its numbered Git tag. The application 
 | [2.5](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.5/log_output) | [Log output](log_output/) | Open `/status` to see the mounted file and `MESSAGE` above the timestamp and count. |
 | [2.6](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.6/todo_app) | [Todo app](todo_app/) and [Todo backend](todo_backend/) | Change `TODO_MAX_LENGTH` in the [ConfigMap](config/project.yaml), reapply it and restart both apps to test the new limit. |
 
+## StatefulSets and Jobs
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-3/statefulsets-and-jobs)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [2.7](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.7/ping_pong) | [Ping-pong](ping_pong/) | Visit `/pingpong` and check that `/status` retains the count after replacing both the application and PostgreSQL Pods. |
+
 ## Local cluster
 
 Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.
