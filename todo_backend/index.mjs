@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { Pool } from 'pg';
 
 const port = Number(process.env.PORT);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -13,21 +14,16 @@ if (!Number.isSafeInteger(maxLength) || maxLength < 1 ||
   throw new Error('Set TODO_MAX_LENGTH and MAX_BODY_LENGTH to positive integers');
 }
 
-const todos = [];
+const db = new Pool();
+db.on('error', error => console.error(error));
+await db.query(`
+  CREATE TABLE IF NOT EXISTS todos (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    text text NOT NULL
+  )
+`);
 
-createServer(async (request, response) => {
-  function send(status, data) {
-    response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    response.end(JSON.stringify(data));
-  }
-
-  if (request.url !== TODOS_PATH) return send(404, { error: 'Not found' });
-  if (request.method === 'GET') return send(200, todos);
-  if (request.method !== 'POST') {
-    response.setHeader('Allow', 'GET, POST');
-    return send(405, { error: 'Method not allowed' });
-  }
-
+async function readTodo(request, send) {
   if (request.headers['content-type']?.split(';')[0] !== 'application/json') {
     return send(415, { error: 'Expected application/json' });
   }
@@ -50,11 +46,35 @@ createServer(async (request, response) => {
   } catch {
     return send(400, { error: 'Invalid JSON' });
   }
-  if (typeof text !== 'string' || !text.trim() || text.length > maxLength) {
+  if (typeof text !== 'string' || !text.trim() || text.includes('\0') || text.length > maxLength) {
     return send(400, { error: `Enter a todo of 1 to ${maxLength} characters` });
   }
+  return text.trim();
+}
 
-  const todo = { text: text.trim() };
-  todos.push(todo);
-  send(201, todo);
+createServer(async (request, response) => {
+  function send(status, data) {
+    response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    response.end(JSON.stringify(data));
+  }
+
+  if (request.url !== TODOS_PATH) return send(404, { error: 'Not found' });
+  if (request.method !== 'GET' && request.method !== 'POST') {
+    response.setHeader('Allow', 'GET, POST');
+    return send(405, { error: 'Method not allowed' });
+  }
+
+  try {
+    if (request.method === 'GET') {
+      const result = await db.query('SELECT text FROM todos ORDER BY id');
+      return send(200, result.rows);
+    }
+    const text = await readTodo(request, send);
+    if (!text) return;
+    const result = await db.query('INSERT INTO todos (text) VALUES ($1) RETURNING text', [text]);
+    send(201, result.rows[0]);
+  } catch (error) {
+    console.error(error);
+    send(503, { error: 'Todo database unavailable' });
+  }
 }).listen(port);

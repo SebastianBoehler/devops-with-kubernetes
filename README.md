@@ -72,6 +72,7 @@ Each exercise links to the application at its numbered Git tag. The application 
 | Exercise | Application | What to check |
 | --- | --- | --- |
 | [2.7](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.7/ping_pong) | [Ping-pong](ping_pong/) | Visit `/pingpong` and check that `/status` retains the count after replacing both the application and PostgreSQL Pods. |
+| [2.8](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.8/todo_backend) | [Todo backend](todo_backend/) and [Todo app](todo_app/) | Add a todo, replace the backend and database Pods, then reload the page to see the saved item. |
 
 ## Local cluster
 

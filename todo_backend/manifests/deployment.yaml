@@ -15,11 +15,15 @@ spec:
     spec:
       containers:
         - name: todo-backend
-          image: dwk-todo-backend:2.6
+          image: dwk-todo-backend:2.8
           imagePullPolicy: Never
           envFrom:
             - configMapRef:
                 name: todo-config
+            - configMapRef:
+                name: postgres-client
+            - secretRef:
+                name: postgres-password
           env:
             - name: PORT
               value: "3000"
