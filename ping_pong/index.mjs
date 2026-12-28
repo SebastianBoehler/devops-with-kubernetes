@@ -12,6 +12,12 @@ await db.query(`
 await db.query('INSERT INTO counter (id, value) VALUES (1, 0) ON CONFLICT DO NOTHING');
 
 createServer(async (request, response) => {
+  if (request.method === 'GET' && request.url === '/') {
+    response.writeHead(200, { 'Content-Type': 'text/plain' });
+    response.end('OK\n');
+    return;
+  }
+
   if (request.url !== '/pingpong' && request.url !== '/count') {
     response.writeHead(404);
     response.end();

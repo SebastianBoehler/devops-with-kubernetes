@@ -83,6 +83,28 @@ Each exercise links to the application at its numbered Git tag. The application 
 | --- | --- | --- |
 | [2.10](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.10/todo_backend) | [Todo backend](todo_backend/) | Submit a 141-character todo with curl and find the rejected request in Grafana. |
 
+## Google Kubernetes Engine
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-4/introduction-to-google-kubernetes-engine)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [3.1](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.1/ping_pong) | [Ping-pong](ping_pong/) | Send two requests to `/pingpong` through the external LoadBalancer IP. |
+
+### GKE setup
+
+Use a zonal GKE Standard cluster with the HTTP load balancing add-on and a default StorageClass. Set `PROJECT_ID`, `ZONE`, `CLUSTER` and `REGION` in your shell. The commands assume a Docker repository named `dwk` in Artifact Registry. The node service account needs read access to that repository.
+
+```sh
+export KUBECONFIG="$(mktemp -d)/config"
+gcloud container clusters get-credentials "$CLUSTER" --zone="$ZONE" --project="$PROJECT_ID"
+export REGISTRY="$REGION-docker.pkg.dev/$PROJECT_ID/dwk"
+gcloud auth configure-docker "$REGION-docker.pkg.dev"
+kubectl config current-context
+```
+
+Check the context before applying any manifests. Run the application instructions from the repository root in this shell. GKE nodes, disks and load balancers can incur charges. Delete the exposed resources before deleting the cluster and check for leftover disks, addresses and images.
+
 ## Local cluster
 
 Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.

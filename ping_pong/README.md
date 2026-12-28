@@ -1,5 +1,38 @@
 # Ping-pong
 
+## GKE
+
+Follow the [GKE setup](../README.md#gke-setup). From the repository root, initialize PostgreSQL once per namespace. Reuse the same Secret and volume for subsequent deployments.
+
+```sh
+kubectl apply -f namespaces/exercises.yaml
+openssl rand -hex 32 | tr -d '\n' | kubectl -n exercises create secret generic postgres-password --from-file=PGPASSWORD=/dev/stdin
+kubectl -n exercises apply --validate=strict -f postgres/postgres.yaml
+kubectl -n exercises rollout status statefulset/postgres --timeout=120s
+```
+
+Build for the x86 GKE node and apply the [GKE configuration](kustomization.yaml). PostgreSQL uses the cluster's default storage class.
+
+```sh
+docker build --platform linux/amd64 -t "$REGISTRY/dwk-ping-pong:3.1" ping_pong
+docker push "$REGISTRY/dwk-ping-pong:3.1"
+kubectl kustomize ping_pong | sed "s|REGISTRY/|$REGISTRY/|g" | kubectl apply -f -
+kubectl -n exercises rollout status deployment/ping-pong
+```
+
+Wait for the LoadBalancer to receive an external IP. Press Ctrl-C to stop watching, then test the counter.
+
+```sh
+kubectl -n exercises get service ping-pong -w
+ip=$(kubectl -n exercises get service ping-pong -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+curl -fsS "http://$ip/pingpong"
+curl -fsS "http://$ip/pingpong"
+```
+
+A fresh counter returns `pong 0` and `pong 1`. Health checks on `/` leave the counter unchanged. Remove the load balancer after testing with `kubectl -n exercises delete service ping-pong`.
+
+## Local cluster
+
 Start the [local cluster](../README.md#local-cluster). Run these commands from `ping_pong/`.
 
 Create the database password once per namespace. Reuse the same Secret while the volume exists.
