@@ -20,6 +20,9 @@
       border: 0; border-radius: .6rem; padding: .8rem 1.35rem;
     }
     button:hover { background: #0e3c33; }
+    button:disabled { opacity: .6; cursor: wait; }
+    [role=alert] { color: #962e18; }
+    [role=alert]:empty { display: none; }
     :focus-visible { outline: 3px solid #bc591e; outline-offset: 3px; }
     ul { list-style: none; padding: 0; margin: 0; }
     li { border-bottom: 1px solid #d6d9ce; }
@@ -33,15 +36,35 @@
     <h1>My todos</h1>
     <img src="/photo.jpg" width="1200" height="640" alt="Random photograph from Lorem Picsum">
     <form>
-      <input type="text" name="todo" aria-label="New todo" placeholder="Add a todo" maxlength="140" required>
-      <button type="submit">Send</button>
+      <input type="text" name="todo" aria-label="New todo" placeholder="Add a todo" maxlength="140" required disabled>
+      <button type="submit" disabled>Send</button>
     </form>
+    <p role="alert"></p>
     <ul aria-label="Todos"></ul>
   </main>
   <script>
     const list = document.querySelector('ul');
     const form = document.querySelector('form');
     const input = form.elements.todo;
+    const button = form.querySelector('button');
+    const message = document.querySelector('[role=alert]');
+
+    function setBusy(busy) {
+      input.disabled = busy;
+      button.disabled = busy;
+    }
+
+    async function loadTodos() {
+      try {
+        const response = await fetch('/todos');
+        if (!response.ok) throw new Error('Could not load todos');
+        const todos = await response.json();
+        for (const todo of todos) addTodo(todo.text);
+        setBusy(false);
+      } catch {
+        message.textContent = 'Could not load todos. Reload the page to try again.';
+      }
+    }
 
     function addTodo(text) {
       const item = document.createElement('li');
@@ -53,18 +76,35 @@
       list.append(item);
     }
 
-    addTodo('Return the library books');
-    addTodo('Pick up coffee beans');
-    addTodo('Take a walk by the river');
-
-    form.addEventListener('submit', event => {
+    form.addEventListener('submit', async event => {
       event.preventDefault();
       const text = input.value.trim();
-      if (!text || text.length > input.maxLength) return;
-      addTodo(text);
-      form.reset();
-      input.focus();
+      if (!text || text.length > input.maxLength) {
+        message.textContent = 'Enter a todo of 1 to 140 characters.';
+        return;
+      }
+
+      message.textContent = '';
+      setBusy(true);
+      try {
+        const response = await fetch('/todos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        });
+        if (!response.ok) throw new Error('Could not save todo');
+        const todo = await response.json();
+        addTodo(todo.text);
+        form.reset();
+      } catch {
+        message.textContent = 'Could not save your todo. Please try again.';
+      } finally {
+        setBusy(false);
+        input.focus();
+      }
     });
+
+    loadTodos();
   </script>
 </body>
 </html>

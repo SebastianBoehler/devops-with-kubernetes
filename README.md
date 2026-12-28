@@ -45,6 +45,7 @@ Each exercise links to the application at its numbered Git tag. The application 
 | Exercise | Application | What to check |
 | --- | --- | --- |
 | [2.1](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.1/log_output) | [Log output](log_output/) | Read the [Ping-pong](ping_pong/) count over HTTP without incrementing it. |
+| [2.2](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.2/todo_app) | [Todo app](todo_app/) | Create a todo and reload to fetch it from the [Todo backend](todo_backend/). |
 
 ## Local cluster
 
