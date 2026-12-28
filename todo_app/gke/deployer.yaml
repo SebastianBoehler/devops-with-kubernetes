@@ -1,9 +1,18 @@
 apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+kind: ClusterRole
 metadata:
   name: todo-deployer
-  namespace: project
 rules:
+  - apiGroups: [""]
+    resources: [namespaces, secrets]
+    verbs: [create]
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [postgres-password]
+    verbs: [get]
   - apiGroups: [""]
     resources: [configmaps, persistentvolumeclaims, services]
     verbs: [get, create, patch]

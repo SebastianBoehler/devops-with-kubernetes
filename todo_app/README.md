@@ -16,6 +16,7 @@ openssl rand -hex 32 | tr -d '\n' | kubectl -n project create secret generic pos
 Build and push all three images to the same repository.
 
 ```sh
+export BRANCH=main
 export TAG=$(git rev-parse HEAD)
 bash todo_app/gke/build.sh
 bash todo_app/gke/deploy.sh
@@ -35,19 +36,21 @@ Open the root URL in a browser, add a todo and reload. Check the photo and the s
 
 ## Automatic deployment
 
-The [workflow](../.github/workflows/deploy.yaml) runs on pushes to `main` while the repository variable `GKE_DEPLOY_ENABLED` is `true`. It runs the same [build](gke/build.sh) and [deploy](gke/deploy.sh) scripts with the commit SHA as the tag. A new frontend image replaces the Pod and reuses the photo claim.
+The [workflow](../.github/workflows/deploy.yaml) builds and deploys all three images on branch pushes when `GKE_DEPLOY_ENABLED` is `true`. Each image uses the commit SHA as its tag. Tags and branch deletions skip deployment.
 
-1. Complete the GKE setup above through creation of the database Secret. Keep the `dwk` repository in the cluster's region.
-2. Configure [Workload Identity Federation](https://github.com/google-github-actions/auth#workload-identity-federation-through-a-service-account) for the repository's `main` branch, this workflow and the `gke` environment. Give the deployer service account Cluster Viewer on the project and Artifact Registry Writer on the repository.
-3. Set `SERVICE_ACCOUNT` to the deployer's email. As the cluster administrator, grant the [namespace role](gke/deployer.yaml) once.
+`main` uses `project`. A branch such as `demo` gets `todo-demo` with its own Gateway, database password and disks. Use valid Kubernetes namespace names for branches. [Long names](gke/branch.sh) over 58 characters use a hash to fit the namespace limit. Repeated pushes reuse the branch's password and storage.
+
+1. Complete the GKE setup above through creation of the database Secret. Use a dedicated lab cluster because the deployer can create namespaces and manage workloads across the cluster. Keep the `dwk` repository in the cluster's region.
+2. Configure [Workload Identity Federation](https://github.com/google-github-actions/auth#workload-identity-federation-through-a-service-account) for this repository, the `gke` environment and the deployment workflow on trusted branch pushes. Give the service account Cluster Viewer on the project and Artifact Registry Writer on the repository.
+3. Set `SERVICE_ACCOUNT` to the deployer's email. As the cluster administrator, grant the [cluster role](gke/deployer.yaml) once.
 
 ```sh
 kubectl apply -f todo_app/gke/deployer.yaml
-kubectl -n project create rolebinding todo-deployer --role=todo-deployer --user="$SERVICE_ACCOUNT"
+kubectl create clusterrolebinding todo-deployer --clusterrole=todo-deployer --user="$SERVICE_ACCOUNT"
 ```
 
-4. Restrict the GitHub environment `gke` to `main`. Set its secrets `GKE_PROJECT`, `GKE_ZONE`, `GKE_CLUSTER`, `SERVICE_ACCOUNT` and `WORKLOAD_IDENTITY_PROVIDER`. The provider value is its full resource name.
-5. Enable the repository variable and push to `main`. Check the rollout in Actions and confirm the saved todos are still present. Remove the variable before teardown to prevent deployments to an inactive lab.
+4. Allow `main` and trusted preview branches in the GitHub environment `gke`. Set its secrets `GKE_PROJECT`, `GKE_ZONE`, `GKE_CLUSTER`, `SERVICE_ACCOUNT` and `WORKLOAD_IDENTITY_PROVIDER`. The provider value is its full resource name.
+5. Enable the repository variable. Push to `main` and a test branch. Check both addresses with `kubectl get gateways -A`. Add a todo in one environment and verify it only appears there. Remove the variable before tearing down the lab.
 
 ## Local cluster
 

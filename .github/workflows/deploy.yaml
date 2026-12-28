@@ -2,24 +2,24 @@ name: Deploy Todo to GKE
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
 
 permissions:
   contents: read
   id-token: write
 
-concurrency:
-  group: todo-gke
-
 jobs:
   deploy:
-    if: vars.GKE_DEPLOY_ENABLED == 'true'
+    if: vars.GKE_DEPLOY_ENABLED == 'true' && !github.event.deleted
+    concurrency:
+      group: todo-gke-${{ github.ref_name }}
     runs-on: ubuntu-latest
     environment: gke
     timeout-minutes: 15
     env:
       PROJECT_ID: ${{ secrets.GKE_PROJECT }}
       ZONE: ${{ secrets.GKE_ZONE }}
+      BRANCH: ${{ github.ref_name }}
       TAG: ${{ github.sha }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
