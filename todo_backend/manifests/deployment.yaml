@@ -16,6 +16,13 @@ spec:
       containers:
         - name: todo-backend
           image: dwk-todo-backend:2.10
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "96Mi"
+            limits:
+              cpu: "300m"
+              memory: "192Mi"
           imagePullPolicy: Never
           envFrom:
             - configMapRef:

@@ -108,6 +108,27 @@ rm "$archive"
 
 Keep downloaded dumps outside Git. When retiring the lab, delete the CronJob and ServiceAccount with `kubectl delete -f todo_app/gke/backup.yaml` and the ConfigMap with `kubectl -n project delete configmap todo-backup`. The bucket survives cluster deletion. Set a retention policy for real backups or remove disposable lab objects and the bucket after testing.
 
+## 3.11 Resource requests and limits
+
+The scheduler uses requests to place Pods. CPU limits throttle bursts, while exceeding the memory limit can cause a container to be killed. The Todo [Kustomization](../kustomization.yaml) sizes PostgreSQL separately so the Ping-pong database keeps its existing settings.
+
+| Container | CPU request / limit | Memory request / limit |
+| --- | --- | --- |
+| Frontend, backend and Wikipedia job, each | 50m / 300m | 96Mi / 192Mi |
+| PostgreSQL | 100m / 500m | 256Mi / 512Mi |
+| PostgreSQL startup check | 10m / 100m | 16Mi / 64Mi |
+| Backup dump | 50m / 250m | 32Mi / 128Mi |
+| Backup upload | 100m / 500m | 192Mi / 384Mi |
+
+Create a todo, reload the page and check the running containers. Short jobs may finish between metrics samples, so check their completion and restart counts as well.
+
+```sh
+kubectl -n project top pods --containers
+kubectl -n project get pods,jobs
+```
+
+During a GKE test I added a todo, reloaded the page and sent 80 GET requests across the frontend and backend. One sample showed 10m CPU and 16Mi memory for each Node.js service and 40m CPU and 36Mi for PostgreSQL. These are spot measurements. The limits leave room for startup, photo downloads and database activity. Both jobs completed and all seven containers had zero restarts.
+
 ## Local cluster
 
 Start the [local cluster](../README.md#local-cluster) and deploy the [Todo backend](../todo_backend/) first. Run these commands from `todo_app/`.

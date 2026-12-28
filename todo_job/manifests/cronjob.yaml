@@ -16,6 +16,13 @@ spec:
           containers:
             - name: wikipedia-todo
               image: dwk-todo-job:2.9
+              resources:
+                requests:
+                  cpu: "50m"
+                  memory: "96Mi"
+                limits:
+                  cpu: "300m"
+                  memory: "192Mi"
               imagePullPolicy: Never
               envFrom:
                 - configMapRef:

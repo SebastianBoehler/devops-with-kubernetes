@@ -51,7 +51,27 @@ patches:
         value:
           - name: wait-for-postgres
             image: postgres:17
+            resources:
+              requests:
+                cpu: "10m"
+                memory: "16Mi"
+              limits:
+                cpu: "100m"
+                memory: "64Mi"
             envFrom:
               - configMapRef:
                   name: postgres-client
             command: ["sh", "-c", "until pg_isready -q; do sleep 2; done"]
+  - target:
+      kind: StatefulSet
+      name: postgres
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: "100m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
