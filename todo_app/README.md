@@ -54,6 +54,19 @@ kubectl create clusterrolebinding todo-deployer --clusterrole=todo-deployer --us
 
 The [cleanup workflow](../.github/workflows/delete.yaml) runs from `main`. It checks the namespace's `todo-branch` label, removes the route and Gateway, then deletes the preview namespace including its volume claims. Check `kubectl get namespaces` and confirm that the main app still serves its todos. Remove the repository variable before tearing down the lab.
 
+## 3.9 DBaaS vs DIY
+
+For this lab I would keep the [PostgreSQL StatefulSet](../postgres/postgres.yaml). The cluster already runs the app and each preview can create its own small database. For a production service with a small team, I would choose Cloud SQL to reduce maintenance work and simplify recovery.
+
+| Decision | Cloud SQL for PostgreSQL | PostgreSQL on GKE |
+| --- | --- | --- |
+| Setup | Choose a region, instance size, availability and backup settings. Configure the database user, network path and authentication from GKE. Google provisions the server. | Deploy a Service, StatefulSet, credentials and a disk claim. Check that the Pod can mount the disk and that the backend can connect. |
+| Initial and ongoing cost | The instance starts billing when it runs. For example, at [Google's listed shared-core rate](https://cloud.google.com/sql/pricing) of $0.0105/hour, 24 hours of `db-f1-micro` compute costs $0.252 before storage, backups and networking. This size has no SLA. | With spare node capacity the lab needs no extra VM. Each database still uses a 1 GiB disk and consumes CPU and memory. More previews can force another node. Budget for backup storage, operations and administrator time. |
+| Maintenance and downtime | Google handles [routine maintenance](https://cloud.google.com/sql/docs/postgres/maintenance). We still plan for restarts, test major upgrades, monitor queries and choose whether to pay for regional failover. | We patch the image, migrate data on major upgrades, monitor disk space and handle failures. Restarting our single Pod can reuse the disk, but a zonal outage can leave it unavailable. |
+| Backup and recovery | Configure [automated backups](https://cloud.google.com/sql/docs/postgres/backup-recovery/backups) and retention. With point-in-time recovery enabled, restore to a new instance just before a bad change, verify it and reconnect the app. | Schedule [pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html), store archives outside the cluster, monitor failures and test `pg_restore`. A daily dump can lose almost a day of changes. Point-in-time recovery also requires a physical base backup and archived write-ahead logs. |
+
+The disk survives Pod replacement, but deleting the claim can delete the disk. If someone deletes a todo by mistake, the disk also records that deletion. Either way, recovery needs a separate copy.
+
 ## Local cluster
 
 Start the [local cluster](../README.md#local-cluster) and deploy the [Todo backend](../todo_backend/) first. Run these commands from `todo_app/`.

@@ -105,6 +105,14 @@ Each exercise links to the application at its numbered Git tag. The application 
 | [3.7](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.7/todo_app) | [Todo app](todo_app/) | Push to a branch and check its separate [environment](todo_app/#automatic-deployment). |
 | [3.8](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.8/todo_app) | [Todo app](todo_app/) | Delete the test branch and verify the [cleanup workflow](.github/workflows/delete.yaml) removes only its environment. |
 
+### GKE features
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-4/gke-features)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [3.9](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.9/todo_app) | [Todo app](todo_app/) | Compare [Cloud SQL and self-managed PostgreSQL](todo_app/#39-dbaas-vs-diy) for the Todo database. |
+
 ### GKE setup
 
 Use a zonal GKE Standard cluster with IP aliasing, HTTP load balancing, Gateway API (`--gateway-api=standard`) and a default StorageClass. Set `PROJECT_ID`, `ZONE`, `CLUSTER` and `REGION` in your shell. The commands assume a Docker repository named `dwk` in Artifact Registry. The node service account needs read access to that repository.
