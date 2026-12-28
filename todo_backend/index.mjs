@@ -14,7 +14,8 @@ if (!Number.isSafeInteger(maxLength) || maxLength < 1 ||
   throw new Error('Set TODO_MAX_LENGTH and MAX_BODY_LENGTH to positive integers');
 }
 
-const db = new Pool();
+let healthy = true;
+const db = new Pool({ connectionTimeoutMillis: 1500 });
 db.on('error', error => console.error(error));
 await db.query(`
   CREATE TABLE IF NOT EXISTS todos (
@@ -64,13 +65,29 @@ createServer(async (request, response) => {
     response.end(JSON.stringify(data));
   }
 
-  if (request.url !== TODOS_PATH) return send(404, { error: 'Not found' });
+  if (!healthy) return send(503, { error: 'Todo backend is unhealthy' });
+  if (request.method === 'POST' && request.url === '/break') {
+    if (request.headers['sec-fetch-site'] !== 'same-origin') {
+      return send(403, { error: 'Use the local Todo page' });
+    }
+    healthy = false;
+    return send(200, { status: 'unhealthy' });
+  }
+  if (request.method === 'GET' && request.url === '/healthz') {
+    return send(200, { status: 'ok' });
+  }
+  const readiness = request.method === 'GET' && request.url === '/readyz';
+  if (!readiness && request.url !== TODOS_PATH) return send(404, { error: 'Not found' });
   if (request.method !== 'GET' && request.method !== 'POST') {
     response.setHeader('Allow', 'GET, POST');
     return send(405, { error: 'Method not allowed' });
   }
 
   try {
+    if (readiness) {
+      await db.query('SELECT 1');
+      return send(200, { status: 'ready' });
+    }
     if (request.method === 'GET') {
       const result = await db.query('SELECT text FROM todos ORDER BY id');
       return send(200, result.rows);

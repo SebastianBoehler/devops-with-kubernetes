@@ -20,6 +20,8 @@
       border: 0; border-radius: .6rem; padding: .8rem 1.35rem;
     }
     button:hover { background: #0e3c33; }
+    #break-app { margin-top: 1.5rem; color: #962e18; border: 1px solid; background: transparent; }
+    #break-app:hover { background: #fae7df; }
     button:disabled { opacity: .6; cursor: wait; }
     [role=alert] { color: #962e18; }
     [role=alert]:empty { display: none; }
@@ -41,6 +43,7 @@
     </form>
     <p role="alert"></p>
     <ul aria-label="Todos"></ul>
+    <button id="break-app" type="button" hidden disabled>Break app</button>
   </main>
   <script>
     const list = document.querySelector('ul');
@@ -49,9 +52,40 @@
     const button = form.querySelector('button');
     const message = document.querySelector('[role=alert]');
 
+    const breakButton = document.querySelector('#break-app');
+    breakButton.hidden = !['127.0.0.1', 'localhost'].includes(location.hostname);
+
+    breakButton.addEventListener('click', async () => {
+      setBusy(true);
+      try {
+        const response = await fetch('/break', { method: 'POST' });
+        if (!response.ok) throw new Error('Break request failed');
+        message.textContent = 'Todo backend stopped. Waiting for Kubernetes to restart it…';
+      } catch {
+        message.textContent = 'Could not stop the backend. Check the local Ingress and try again.';
+        setBusy(false);
+        return;
+      }
+
+      for (let attempt = 0; attempt < 15; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        try {
+          const result = await fetch(form.action);
+          if (!result.ok) continue;
+          message.textContent = '';
+          setBusy(false);
+          return;
+        } catch {
+          message.textContent = 'Lost connection. Retrying…';
+        }
+      }
+      message.textContent = 'Todo backend still unavailable. Reload the page to try again.';
+    });
+
     function setBusy(busy) {
       input.disabled = busy;
       button.disabled = busy;
+      breakButton.disabled = busy;
     }
 
     async function loadTodos() {

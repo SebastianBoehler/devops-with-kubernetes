@@ -43,26 +43,6 @@ patches:
         path: /spec/resources/requests/storage
         value: 1Gi
   - target:
-      kind: Deployment
-      name: todo-backend
-    patch: |-
-      - op: add
-        path: /spec/template/spec/initContainers
-        value:
-          - name: wait-for-postgres
-            image: postgres:17
-            resources:
-              requests:
-                cpu: "10m"
-                memory: "16Mi"
-              limits:
-                cpu: "100m"
-                memory: "64Mi"
-            envFrom:
-              - configMapRef:
-                  name: postgres-client
-            command: ["sh", "-c", "until pg_isready -q; do sleep 2; done"]
-  - target:
       kind: StatefulSet
       name: postgres
     patch: |-

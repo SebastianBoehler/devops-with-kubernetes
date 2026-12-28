@@ -23,7 +23,7 @@ spec:
             claimName: todo-photos
       containers:
         - name: todo-app
-          image: dwk-todo-app:2.6
+          image: dwk-todo-app:4.2
           resources:
             requests:
               cpu: "50m"
@@ -53,3 +53,18 @@ spec:
               value: "15000"
           ports:
             - containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 1
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+            terminationGracePeriodSeconds: 2

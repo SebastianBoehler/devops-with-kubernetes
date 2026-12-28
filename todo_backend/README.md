@@ -16,8 +16,8 @@ The [PostgreSQL StatefulSet](../postgres/postgres.yaml) runs one replica in `pro
 Deploy the application.
 
 ```sh
-docker build -t dwk-todo-backend:2.10 .
-k3d image import dwk-todo-backend:2.10 -c dwk-helsinki
+docker build -t dwk-todo-backend:4.2 .
+k3d image import dwk-todo-backend:4.2 -c dwk-helsinki
 kubectl apply -f ../config/project.yaml
 kubectl apply -f manifests/
 kubectl -n project rollout status deployment/todo-backend
@@ -25,7 +25,7 @@ kubectl -n project rollout status deployment/todo-backend
 
 The [ConfigMap](../config/project.yaml) gives both apps the same `TODOS_PATH` and `TODO_MAX_LENGTH`. The [Deployment](manifests/deployment.yaml) sets the listening port and the limit on the JSON request length.
 
-Deploy the [Todo app](../todo_app/) in the same namespace. Its Ingress sends `/todos` requests to this Service.
+Deploy the [Todo app](../todo_app/) in the same namespace. Its local Ingress sends `/todos` and the [restart test](../todo_app/#42-readiness-and-liveness) to this Service.
 
 ```sh
 curl -i -H 'Content-Type: application/json' -d '{"text":"Return library books"}' http://127.0.0.1:8081/todos

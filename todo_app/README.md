@@ -24,7 +24,7 @@ bash todo_app/gke/deploy.sh
 
 The [deploy script](gke/deploy.sh) renders the [root Kustomization](../kustomization.yaml), substitutes the registry and tag, applies the resources and waits for the workloads. The photo volume uses the default storage class. The frontend uses `Recreate` so the previous Pod releases the disk before its replacement starts.
 
-The [Gateway](gke/gateway.yaml) sends `/` and `/photo.jpg` to the frontend and `/todos` to the backend. The backend health check uses `/todos`. Allow a few minutes for routing to take effect.
+The [Gateway](gke/gateway.yaml) sends `/` and `/photo.jpg` to the frontend and `/todos` to the backend. The backend health check uses `/readyz`. Allow a few minutes for routing to take effect.
 
 ```sh
 kubectl -n project wait --for=condition=Programmed gateway/todo --timeout=10m
@@ -151,8 +151,8 @@ The backend writes a JSON line to standard output after inserting the row. The [
 Start the [local cluster](../README.md#local-cluster) and deploy the [Todo backend](../todo_backend/) first. Run these commands from `todo_app/`.
 
 ```sh
-docker build -t dwk-todo-app:2.6 .
-k3d image import dwk-todo-app:2.6 -c dwk-helsinki
+docker build -t dwk-todo-app:4.2 .
+k3d image import dwk-todo-app:4.2 -c dwk-helsinki
 kubectl apply -f ../namespaces/project.yaml
 kubectl apply -f ../config/project.yaml
 kubectl apply -f manifests/
@@ -172,3 +172,14 @@ kubectl -n project rollout status deployment/todo-app
 ```
 
 Reload within ten minutes of the first request. The photo should stay the same.
+
+## 4.2 Readiness and liveness
+
+The [frontend probes](manifests/deployment.yaml) request the page at `/`. The [backend probes](../todo_backend/manifests/deployment.yaml) check two endpoints. Readiness (`/readyz`) runs `SELECT 1` against PostgreSQL. Liveness (`/healthz`) checks the backend itself. If PostgreSQL goes offline, Kubernetes stops routing traffic to the backend and leaves its container running.
+
+1. Follow the [local setup](#local-cluster) and run `kubectl -n project get pods -w`.
+2. Save a todo at [My todos](http://127.0.0.1:8081/), then click **Break app**.
+3. The backend returns HTTP 503 for requests, including both probes. Watch `todo-backend` go from `1/1` to `0/1`. After two failed liveness checks, Kubernetes restarts the container in the same Pod.
+4. When the Pod returns to `1/1`, the restart count should increase by one. The form reopens automatically. Reload to verify the saved todo, then add another.
+
+The [local Ingress](manifests/ingress.yaml) routes `POST /break` to the backend. The public GKE Gateway has no route for this test.
