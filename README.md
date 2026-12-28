@@ -101,6 +101,7 @@ Each exercise links to the application at its numbered Git tag. The application 
 | Exercise | Application | What to check |
 | --- | --- | --- |
 | [3.5](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.5/todo_app) | [Todo app](todo_app/) | Build the project with [Kustomize](kustomization.yaml) and check the photo and todos on GKE. |
+| [3.6](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.6/todo_app) | [Todo app](todo_app/) | A [GitHub Actions workflow](.github/workflows/deploy.yaml) builds and deploys all three images on pushes to `main`. |
 
 ### GKE setup
 
