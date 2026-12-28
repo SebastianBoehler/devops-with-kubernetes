@@ -10,12 +10,14 @@ createServer(async (request, response) => {
 
   try {
     const status = await readFile('/status/current.txt', 'utf8');
-    const count = await readFile('/counter/requests.txt', 'utf8');
+    const result = await fetch('http://ping-pong/count', { signal: AbortSignal.timeout(3000) });
+    if (!result.ok) throw new Error(`Ping-pong returned HTTP ${result.status}`);
+    const count = await result.text();
     response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
     response.end(`${status}Ping / Pongs: ${count}\n`);
   } catch (error) {
     console.error(error);
-    response.writeHead(error.code === 'ENOENT' ? 503 : 500);
+    response.writeHead(503);
     response.end('Status unavailable\n');
   }
 }).listen(3000);

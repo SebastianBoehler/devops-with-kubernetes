@@ -38,6 +38,14 @@ Each exercise links to the application at its numbered Git tag. The application 
 | [1.12](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.12/todo_app) | [Todo app](todo_app/) | Reload the page and replace the Pod to check the ten-minute photo cache. |
 | [1.13](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/1.13/todo_app) | [Todo app](todo_app/) | Enter a todo of up to 140 characters and add it to the list. |
 
+## Networking between pods
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-3/networking-between-pods)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [2.1](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.1/log_output) | [Log output](log_output/) | Read the [Ping-pong](ping_pong/) count over HTTP without incrementing it. |
+
 ## Local cluster
 
 Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.
@@ -60,18 +68,6 @@ kubectl rollout status -n kube-system deployment/traefik --timeout=180s
 ```
 
 When finished, remove the lab with `k3d cluster delete dwk-helsinki` and close the shell.
-
-## Shared counter storage
-
-After starting the cluster, run these commands from the repository root.
-
-```sh
-docker exec k3d-dwk-helsinki-agent-0 mkdir -p /tmp/dwk-counter
-kubectl apply -f storage/
-kubectl wait --for=jsonpath='{.status.phase}'=Bound pvc/ping-count --timeout=60s
-```
-
-Deploy [Ping-pong](ping_pong/) first to initialize the file, then [Log output](log_output/). Both Pods use the same local volume on the first agent. The counter survives Pod replacement. Deleting the k3d cluster removes the agent and its data.
 
 ## AI use
 
