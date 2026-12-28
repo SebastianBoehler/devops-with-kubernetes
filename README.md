@@ -75,6 +75,14 @@ Each exercise links to the application at its numbered Git tag. The application 
 | [2.8](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.8/todo_backend) | [Todo backend](todo_backend/) and [Todo app](todo_app/) | Add a todo, replace the backend and database Pods, then reload the page to see the saved item. |
 | [2.9](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.9/todo_job) | [Wikipedia todo](todo_job/) | Run the hourly CronJob manually and compare its log with the new todo. |
 
+## Monitoring
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-3/monitoring)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [2.10](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.10/todo_backend) | [Todo backend](todo_backend/) | Submit a 141-character todo with curl and find the rejected request in Grafana. |
+
 ## Local cluster
 
 Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.

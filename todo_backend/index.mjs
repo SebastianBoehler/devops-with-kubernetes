@@ -23,7 +23,7 @@ await db.query(`
   )
 `);
 
-async function readTodo(request, send) {
+async function readTodo(request, send, entry) {
   if (request.headers['content-type']?.split(';')[0] !== 'application/json') {
     return send(415, { error: 'Expected application/json' });
   }
@@ -46,6 +46,7 @@ async function readTodo(request, send) {
   } catch {
     return send(400, { error: 'Invalid JSON' });
   }
+  if (typeof text === 'string') entry.text = text;
   if (typeof text !== 'string' || !text.trim() || text.includes('\0') || text.length > maxLength) {
     return send(400, { error: `Enter a todo of 1 to ${maxLength} characters` });
   }
@@ -53,7 +54,12 @@ async function readTodo(request, send) {
 }
 
 createServer(async (request, response) => {
+  const entry = { method: request.method, path: TODOS_PATH };
+
   function send(status, data) {
+    if (request.url === TODOS_PATH) {
+      console.log(JSON.stringify({ ...entry, status, error: data.error }));
+    }
     response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     response.end(JSON.stringify(data));
   }
@@ -69,7 +75,7 @@ createServer(async (request, response) => {
       const result = await db.query('SELECT text FROM todos ORDER BY id');
       return send(200, result.rows);
     }
-    const text = await readTodo(request, send);
+    const text = await readTodo(request, send, entry);
     if (!text) return;
     const result = await db.query('INSERT INTO todos (text) VALUES ($1) RETURNING text', [text]);
     send(201, result.rows[0]);

@@ -16,8 +16,8 @@ The [PostgreSQL StatefulSet](../postgres/postgres.yaml) runs one replica in `pro
 Deploy the application.
 
 ```sh
-docker build -t dwk-todo-backend:2.8 .
-k3d image import dwk-todo-backend:2.8 -c dwk-helsinki
+docker build -t dwk-todo-backend:2.10 .
+k3d image import dwk-todo-backend:2.10 -c dwk-helsinki
 kubectl apply -f ../config/project.yaml
 kubectl apply -f manifests/
 kubectl -n project rollout status deployment/todo-backend
@@ -43,3 +43,22 @@ kubectl -n project rollout restart statefulset/postgres
 kubectl -n project rollout status statefulset/postgres
 curl -i http://127.0.0.1:8081/todos
 ```
+
+## Check rejected todos in Grafana
+
+The backend writes one JSON line per request to the todos endpoint. Each POST with a text field logs that text, including rejected entries. Use non-sensitive test data.
+
+With the [course monitoring stack](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-3/monitoring) running, send 141 characters directly to the backend through the Ingress.
+
+```sh
+text=$(printf '%0141d' 0)
+curl -i -H 'Content-Type: application/json' -d "{\"text\":\"$text\"}" http://127.0.0.1:8081/todos
+```
+
+Expect HTTP 400. The rejected todo should be absent from the list. In Grafana, open **Explore**, select **Loki** and run this query in **Code** mode.
+
+```logql
+{namespace="project", container="todo-backend"} | json | method="POST" | status="400"
+```
+
+The log line shows the rejected text and the validation error. Remove the status filter to include successful submissions.
