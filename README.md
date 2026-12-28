@@ -91,10 +91,11 @@ Each exercise links to the application at its numbered Git tag. The application 
 | --- | --- | --- |
 | [3.1](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.1/ping_pong) | [Ping-pong](ping_pong/) | Send two requests to `/pingpong` through the external LoadBalancer IP. |
 | [3.2](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.2/log_output) | [Log output](log_output/) and [Ping-pong](ping_pong/) | Compare `/status` before and after a request to `/pingpong` on the same Ingress IP. |
+| [3.3](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.3/log_output) | [Log output](log_output/) and [Ping-pong](ping_pong/) | Check both paths through one Gateway and two ClusterIP Services. |
 
 ### GKE setup
 
-Use a zonal GKE Standard cluster with the HTTP load balancing add-on and a default StorageClass. Set `PROJECT_ID`, `ZONE`, `CLUSTER` and `REGION` in your shell. The commands assume a Docker repository named `dwk` in Artifact Registry. The node service account needs read access to that repository.
+Use a zonal GKE Standard cluster with IP aliasing, HTTP load balancing, Gateway API (`--gateway-api=standard`) and a default StorageClass. Set `PROJECT_ID`, `ZONE`, `CLUSTER` and `REGION` in your shell. The commands assume a Docker repository named `dwk` in Artifact Registry. The node service account needs read access to that repository.
 
 ```sh
 export KUBECONFIG="$(mktemp -d)/config"
@@ -102,6 +103,7 @@ gcloud container clusters get-credentials "$CLUSTER" --zone="$ZONE" --project="$
 export REGISTRY="$REGION-docker.pkg.dev/$PROJECT_ID/dwk"
 gcloud auth configure-docker "$REGION-docker.pkg.dev"
 kubectl config current-context
+kubectl get gatewayclass gke-l7-global-external-managed
 ```
 
 Check the context before applying any manifests. Run the application instructions from the repository root in this shell. GKE nodes, disks and load balancers can incur charges. Delete the exposed resources before deleting the cluster and check for leftover disks, addresses and images.
@@ -131,4 +133,4 @@ When finished, remove the lab with `k3d cluster delete dwk-helsinki` and close t
 
 ## AI use
 
-I used Codex to read the course instructions, set up the local cluster, implement the examples and check their behavior with Docker and kubectl.
+I used Codex to read the course instructions, set up the local cluster, implement the applications and manifests, and test them locally and on GKE.

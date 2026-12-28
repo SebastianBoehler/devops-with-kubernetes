@@ -4,7 +4,8 @@ resources:
   - manifests/deployment.yaml
   - manifests/service.yaml
   - manifests/configmap.yaml
-  - manifests/ingress.yaml
+  - gke/gateway.yaml
+  - gke/httproute.yaml
 images:
   - name: dwk-log-output
     newName: REGISTRY/dwk-log-output
@@ -19,18 +20,3 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/1/imagePullPolicy
         value: IfNotPresent
-  - target:
-      kind: Service
-    patch: |-
-      - op: replace
-        path: /spec/type
-        value: NodePort
-  - target:
-      kind: Ingress
-    patch: |-
-      - op: remove
-        path: /spec/ingressClassName
-      - op: add
-        path: /metadata/annotations
-        value:
-          kubernetes.io/ingress.class: gce

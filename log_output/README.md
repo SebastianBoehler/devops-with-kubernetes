@@ -9,19 +9,20 @@ docker build --platform linux/amd64 -t "$REGISTRY/dwk-log-output:3.2" log_output
 docker push "$REGISTRY/dwk-log-output:3.2"
 kubectl kustomize log_output | sed "s|REGISTRY/|$REGISTRY/|g" | kubectl apply -f -
 kubectl -n exercises rollout status deployment/log-output
-kubectl -n exercises get ingress log-output -w
+kubectl -n exercises wait --for=condition=Programmed gateway/exercises --timeout=10m
+kubectl -n exercises get gateway,httproute
 ```
 
-The GCE Ingress routes `/pingpong` and `/status` to separate NodePort Services. Each backend answers health checks on `/` without changing the counter. Allow several minutes for both backends to become healthy. Stop watching with Ctrl-C and check the same public IP.
+The [Gateway](gke/gateway.yaml) listens on port 80. The [HTTPRoute](gke/httproute.yaml) sends `/status` to Log output and `/pingpong` to Ping-pong. Both Services use ClusterIP. Allow a few minutes for the public address to serve traffic.
 
 ```sh
-ip=$(kubectl -n exercises get ingress log-output -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+ip=$(kubectl -n exercises get gateway exercises -o jsonpath='{.status.addresses[0].value}')
 curl -fsS "http://$ip/status"
 curl -fsS "http://$ip/pingpong"
 curl -fsS "http://$ip/status"
 ```
 
-The count on the last line should increase by one. Remove the Ingress after testing with `kubectl -n exercises delete ingress log-output`. Wait for the load balancer to be removed before deleting the cluster.
+The count on the last line should increase by one. After testing, delete the route with `kubectl -n exercises delete httproute exercises`, then the Gateway with `kubectl -n exercises delete gateway exercises`. Wait for the load balancer to be removed before deleting the cluster.
 
 ## Local cluster
 
@@ -42,11 +43,11 @@ Watch two lines. The timestamp changes and the ID stays the same. Press Ctrl-C t
 
 ## Check the status endpoint
 
-Open [http://127.0.0.1:8081/status](http://127.0.0.1:8081/status). The [Ingress](manifests/ingress.yaml) routes this path to the [Service](manifests/service.yaml). The first two lines show `file content: this text is from file` and `env variable: MESSAGE=hello world`. The [ConfigMap](manifests/configmap.yaml) supplies `/config/information.txt` through a read-only volume and `MESSAGE` through the reader's environment. Restart the Deployment after changing `MESSAGE`.
+Run `kubectl -n exercises port-forward service/log-output 8083:80` and open [the status page](http://127.0.0.1:8083/status). The first two lines show `file content: this text is from file` and `env variable: MESSAGE=hello world`. The [ConfigMap](manifests/configmap.yaml) supplies `/config/information.txt` through a read-only volume and `MESSAGE` through the reader's environment. Restart the Deployment after changing `MESSAGE`.
 
 Compare the third line with the writer logs. It changes every five seconds, independently of page refreshes.
 
-The reader gets the last line from `http://ping-pong/count` through the Kubernetes Service. Refreshing `/status` leaves the count unchanged. Visit [/pingpong](http://127.0.0.1:8081/pingpong), then refresh `/status` to see the increment.
+The reader gets the last line from `http://ping-pong/count` through the Kubernetes Service. Refreshing `/status` leaves the count unchanged. Use the [Ping-pong port forward](../ping_pong/#local-cluster) in a second terminal and visit [Ping-pong](http://127.0.0.1:8084/pingpong), then refresh `/status` to see the increment.
 
 ## Replace the Pod
 
