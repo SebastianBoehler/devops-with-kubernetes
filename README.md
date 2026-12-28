@@ -139,6 +139,7 @@ Check the context before applying any manifests. Run the application instruction
 | --- | --- | --- |
 | [4.1](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.1/log_output) | [Log output](log_output/) and [Ping-pong](ping_pong/) | Check [readiness](log_output/#41-readiness) before and after starting PostgreSQL. |
 | [4.2](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.2/todo_app) | [Todo app](todo_app/) and [Todo backend](todo_backend/) | Use [Break app](todo_app/#42-readiness-and-liveness) to trigger a restart and check that saved todos survive. |
+| [4.3](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.3/prometheus) | [Prometheus](prometheus/) | Compare the PromQL count of Pods owned by StatefulSets with the owners reported by Kubernetes. |
 
 ## Local cluster
 
