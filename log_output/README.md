@@ -13,7 +13,7 @@ kubectl -n exercises wait --for=condition=Programmed gateway/exercises --timeout
 kubectl -n exercises get gateway,httproute
 ```
 
-The [Gateway](gke/gateway.yaml) listens on port 80. The [HTTPRoute](gke/httproute.yaml) sends `/status` to Log output and `/pingpong` to Ping-pong. Both Services use ClusterIP. Allow a few minutes for the public address to serve traffic.
+The [Gateway](gke/gateway.yaml) listens on port 80. The [HTTPRoute](gke/httproute.yaml) sends `/status` to Log output and rewrites the `/pingpong` prefix to `/` before forwarding to Ping-pong. Both Services use ClusterIP. Allow a few minutes for the public address to serve traffic.
 
 ```sh
 ip=$(kubectl -n exercises get gateway exercises -o jsonpath='{.status.addresses[0].value}')
@@ -47,7 +47,7 @@ Run `kubectl -n exercises port-forward service/log-output 8083:80` and open [the
 
 Compare the third line with the writer logs. It changes every five seconds, independently of page refreshes.
 
-The reader gets the last line from `http://ping-pong/count` through the Kubernetes Service. Refreshing `/status` leaves the count unchanged. Use the [Ping-pong port forward](../ping_pong/#local-cluster) in a second terminal and visit [Ping-pong](http://127.0.0.1:8084/pingpong), then refresh `/status` to see the increment.
+The reader gets the last line from `http://ping-pong/count` through the Kubernetes Service. Refreshing `/status` leaves the count unchanged. Use the [Ping-pong port forward](../ping_pong/#local-cluster) in a second terminal and visit [Ping-pong](http://127.0.0.1:8084/), then refresh `/status` to see the increment.
 
 ## Replace the Pod
 

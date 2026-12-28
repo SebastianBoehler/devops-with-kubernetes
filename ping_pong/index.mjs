@@ -12,13 +12,7 @@ await db.query(`
 await db.query('INSERT INTO counter (id, value) VALUES (1, 0) ON CONFLICT DO NOTHING');
 
 createServer(async (request, response) => {
-  if (request.method === 'GET' && request.url === '/') {
-    response.writeHead(200, { 'Content-Type': 'text/plain' });
-    response.end('OK\n');
-    return;
-  }
-
-  if (request.url !== '/pingpong' && request.url !== '/count') {
+  if (request.url !== '/' && request.url !== '/count') {
     response.writeHead(404);
     response.end();
     return;
@@ -30,7 +24,7 @@ createServer(async (request, response) => {
   }
 
   try {
-    const ping = request.url === '/pingpong';
+    const ping = request.url === '/';
     const result = await db.query(ping
       ? 'UPDATE counter SET value = value + 1 WHERE id = 1 RETURNING value - 1 AS count'
       : 'SELECT value AS count FROM counter WHERE id = 1');

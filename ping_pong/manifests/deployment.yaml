@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: ping-pong
-          image: dwk-ping-pong:2.7
+          image: dwk-ping-pong:3.4
           imagePullPolicy: Never
           envFrom:
             - configMapRef:
