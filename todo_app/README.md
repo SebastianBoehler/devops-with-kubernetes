@@ -129,6 +129,23 @@ kubectl -n project get pods,jobs
 
 During a GKE test I added a todo, reloaded the page and sent 80 GET requests across the frontend and backend. One sample showed 10m CPU and 16Mi memory for each Node.js service and 40m CPU and 36Mi for PostgreSQL. These are spot measurements. The limits leave room for startup, photo downloads and database activity. Both jobs completed and all seven containers had zero restarts.
 
+## 3.12 GKE logs
+
+Enable [workload logging on GKE](https://cloud.google.com/kubernetes-engine/docs/how-to/view-logs). Create a todo in the browser, then open **Logging → Logs Explorer** in the cluster's Google Cloud project. Set the time range to include the request and run this query.
+
+```text
+resource.type="k8s_container"
+resource.labels.namespace_name="project"
+resource.labels.container_name="todo-backend"
+jsonPayload.method="POST"
+jsonPayload.path="/todos"
+jsonPayload.status=201
+```
+
+The backend writes a JSON line to standard output after inserting the row. The [Cloud Logging](https://cloud.google.com/monitoring/kubernetes-engine) entry below shows the successful POST and the Pod that served it. I used `gcloud logging read` with an extra filter for the test todo to isolate that request.
+
+![Cloud Logging shows POST /todos returning 201 for Check the GKE logs in the todo-backend container](gke/todo-created.png)
+
 ## Local cluster
 
 Start the [local cluster](../README.md#local-cluster) and deploy the [Todo backend](../todo_backend/) first. Run these commands from `todo_app/`.
