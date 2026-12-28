@@ -18,8 +18,8 @@ The [health check](gke/healthcheck.yaml) reads `/count` on port 3000 because a r
 Build for the x86 GKE node and apply the [GKE configuration](kustomization.yaml). PostgreSQL uses the cluster's default storage class.
 
 ```sh
-docker build --platform linux/amd64 -t "$REGISTRY/dwk-ping-pong:3.4" ping_pong
-docker push "$REGISTRY/dwk-ping-pong:3.4"
+docker build --platform linux/amd64 -t "$REGISTRY/dwk-ping-pong:4.1" ping_pong
+docker push "$REGISTRY/dwk-ping-pong:4.1"
 kubectl kustomize ping_pong | sed "s|REGISTRY/|$REGISTRY/|g" | kubectl apply -f -
 kubectl -n exercises rollout status deployment/ping-pong
 ```
@@ -46,8 +46,8 @@ The [PostgreSQL StatefulSet](../postgres/postgres.yaml) runs one replica in `exe
 Deploy the application.
 
 ```sh
-docker build -t dwk-ping-pong:3.4 .
-k3d image import dwk-ping-pong:3.4 -c dwk-helsinki
+docker build -t dwk-ping-pong:4.1 .
+k3d image import dwk-ping-pong:4.1 -c dwk-helsinki
 kubectl apply -f manifests/
 kubectl -n exercises rollout status deployment/ping-pong
 ```

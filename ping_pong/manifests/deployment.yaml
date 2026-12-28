@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: ping-pong
-          image: dwk-ping-pong:3.4
+          image: dwk-ping-pong:4.1
           imagePullPolicy: Never
           envFrom:
             - configMapRef:
@@ -24,3 +24,10 @@ spec:
                 name: postgres-password
           ports:
             - containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /count
+              port: 3000
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 1

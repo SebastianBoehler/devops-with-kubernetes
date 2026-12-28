@@ -131,6 +131,14 @@ kubectl get gatewayclass gke-l7-global-external-managed
 
 Check the context before applying any manifests. Run the application instructions from the repository root in this shell. GKE nodes, disks and load balancers can incur charges. Delete the exposed resources before deleting the cluster and check for leftover disks, addresses and images.
 
+## Update strategies and Prometheus
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-5/update-strategies-and-prometheus)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [4.1](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.1/log_output) | [Log output](log_output/) and [Ping-pong](ping_pong/) | Check [readiness](log_output/#41-readiness) before and after starting PostgreSQL. |
+
 ## Local cluster
 
 Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.

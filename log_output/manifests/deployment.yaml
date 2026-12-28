@@ -26,14 +26,14 @@ spec:
                 path: information.txt
       containers:
         - name: writer
-          image: dwk-log-output:2.5
+          image: dwk-log-output:4.1
           imagePullPolicy: Never
           command: ["node", "writer.mjs"]
           volumeMounts:
             - name: status
               mountPath: /status
         - name: reader
-          image: dwk-log-output:2.5
+          image: dwk-log-output:4.1
           imagePullPolicy: Never
           env:
             - name: MESSAGE
@@ -43,6 +43,13 @@ spec:
                   key: MESSAGE
           ports:
             - containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /status
+              port: 3000
+            periodSeconds: 5
+            timeoutSeconds: 4
+            failureThreshold: 1
           volumeMounts:
             - name: status
               mountPath: /status

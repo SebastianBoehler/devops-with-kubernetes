@@ -31,8 +31,8 @@ The writer creates a UUID at startup and replaces `/status/current.txt` every fi
 Start the [local cluster](../README.md#local-cluster) and deploy [Ping-pong](../ping_pong/) in the same namespace. Then run these commands from `log_output/`.
 
 ```sh
-docker build -t dwk-log-output:2.5 .
-k3d image import dwk-log-output:2.5 -c dwk-helsinki
+docker build -t dwk-log-output:4.1 .
+k3d image import dwk-log-output:4.1 -c dwk-helsinki
 kubectl apply -f ../namespaces/exercises.yaml
 kubectl apply -f manifests/
 kubectl -n exercises rollout status deployment/log-output
@@ -62,3 +62,28 @@ kubectl -n exercises logs -f deployment/log-output -c writer
 ```
 
 Compare the UUID before and after the restart. The replacement Pod has a fresh `emptyDir` and the writer generates a new UUID. The count stays the same because Ping-pong stores it in PostgreSQL.
+
+## 4.1 Readiness
+
+The [reader probe](manifests/deployment.yaml) calls `/status`, which reads the shared file and fetches the counter from Ping-pong. The [Ping-pong probe](../ping_pong/manifests/deployment.yaml) calls `/count` to read PostgreSQL without incrementing the counter. Ping-pong retries table initialization on the next request if the database is unavailable.
+
+To test a cold start, use a fresh [local cluster](../README.md#local-cluster). Run these commands from the repository root. Use `jq` to apply only the database Service and ConfigMap.
+
+```sh
+kubectl apply -f namespaces/exercises.yaml
+openssl rand -hex 32 | tr -d '\n' | kubectl -n exercises create secret generic postgres-password --from-file=PGPASSWORD=/dev/stdin
+kubectl -n exercises create --dry-run=client -f postgres/postgres.yaml -o json |
+  jq 'select(.kind != "StatefulSet")' | kubectl -n exercises apply -f -
+docker build -t dwk-log-output:4.1 log_output
+docker build -t dwk-ping-pong:4.1 ping_pong
+k3d image import dwk-log-output:4.1 dwk-ping-pong:4.1 -c dwk-helsinki
+kubectl apply -f ping_pong/manifests/ -f log_output/manifests/
+kubectl -n exercises get pods
+```
+
+Once both Pods are running, Log output should show `1/2` and Ping-pong `0/1`. Start PostgreSQL and watch them reach `2/2` and `1/1` with zero restarts.
+
+```sh
+kubectl -n exercises apply -f postgres/postgres.yaml
+kubectl -n exercises get pods -w
+```
