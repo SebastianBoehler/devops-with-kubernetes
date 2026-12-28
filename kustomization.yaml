@@ -1,0 +1,57 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: project
+resources:
+  - config/project.yaml
+  - postgres/postgres.yaml
+  - todo_app/manifests/deployment.yaml
+  - todo_app/manifests/photo-claim.yaml
+  - todo_app/manifests/service.yaml
+  - todo_app/gke/gateway.yaml
+  - todo_backend/manifests/deployment.yaml
+  - todo_backend/manifests/service.yaml
+  - todo_job/manifests/cronjob.yaml
+images:
+  - name: dwk-todo-app
+    newName: REGISTRY/dwk-todo-app
+    newTag: TAG
+  - name: dwk-todo-backend
+    newName: REGISTRY/dwk-todo-backend
+    newTag: TAG
+  - name: dwk-todo-job
+    newName: REGISTRY/dwk-todo-job
+    newTag: TAG
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+  - target:
+      kind: CronJob
+    patch: |-
+      - op: replace
+        path: /spec/jobTemplate/spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+  - target:
+      kind: PersistentVolumeClaim
+    patch: |-
+      - op: remove
+        path: /spec/storageClassName
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 1Gi
+  - target:
+      kind: Deployment
+      name: todo-backend
+    patch: |-
+      - op: add
+        path: /spec/template/spec/initContainers
+        value:
+          - name: wait-for-postgres
+            image: postgres:17
+            envFrom:
+              - configMapRef:
+                  name: postgres-client
+            command: ["sh", "-c", "until pg_isready -q; do sleep 2; done"]

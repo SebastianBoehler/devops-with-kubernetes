@@ -94,6 +94,14 @@ Each exercise links to the application at its numbered Git tag. The application 
 | [3.3](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.3/log_output) | [Log output](log_output/) and [Ping-pong](ping_pong/) | Check both paths through one Gateway and two ClusterIP Services. |
 | [3.4](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.4/ping_pong) | [Ping-pong](ping_pong/) | Verify that the Gateway rewrites `/pingpong` to `/` and only one ping is counted. |
 
+### Deployment pipeline
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-4/deployment-pipeline)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [3.5](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.5/todo_app) | [Todo app](todo_app/) | Build the project with [Kustomize](kustomization.yaml) and check the photo and todos on GKE. |
+
 ### GKE setup
 
 Use a zonal GKE Standard cluster with IP aliasing, HTTP load balancing, Gateway API (`--gateway-api=standard`) and a default StorageClass. Set `PROJECT_ID`, `ZONE`, `CLUSTER` and `REGION` in your shell. The commands assume a Docker repository named `dwk` in Artifact Registry. The node service account needs read access to that repository.
