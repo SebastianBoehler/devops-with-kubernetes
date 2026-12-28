@@ -47,6 +47,14 @@ Each exercise links to the application at its numbered Git tag. The application 
 | [2.1](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.1/log_output) | [Log output](log_output/) | Read the [Ping-pong](ping_pong/) count over HTTP without incrementing it. |
 | [2.2](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.2/todo_app) | [Todo app](todo_app/) | Create a todo and reload to fetch it from the [Todo backend](todo_backend/). |
 
+## Organizing a cluster
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-3/organizing-a-cluster)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [2.3](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/2.3/log_output) | [Log output](log_output/) and [Ping-pong](ping_pong/) | Run `kubectl -n exercises get deploy,svc,ingress` to see both apps and their shared Ingress. |
+
 ## Local cluster
 
 Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.

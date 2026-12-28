@@ -7,9 +7,10 @@ Start the [local cluster](../README.md#local-cluster) and deploy [Ping-pong](../
 ```sh
 docker build -t dwk-log-output:2.1 .
 k3d image import dwk-log-output:2.1 -c dwk-helsinki
+kubectl apply -f ../namespaces/exercises.yaml
 kubectl apply -f manifests/
-kubectl rollout status deployment/log-output
-kubectl logs -f deployment/log-output -c writer
+kubectl -n exercises rollout status deployment/log-output
+kubectl -n exercises logs -f deployment/log-output -c writer
 ```
 
 Watch two lines. The timestamp changes and the ID stays the same. Press Ctrl-C to stop following the logs. The deployment keeps running.
@@ -25,11 +26,11 @@ The reader gets the second line from `http://ping-pong/count` through the Kubern
 The [Deployment](manifests/deployment.yaml) asks Kubernetes to maintain one replica. Restart it and wait for the previous Pod to disappear so you follow the new process.
 
 ```sh
-old_pod=$(kubectl get pods -l app=log-output -o name)
-kubectl rollout restart deployment/log-output
-kubectl rollout status deployment/log-output
-kubectl wait --for=delete "$old_pod" --timeout=90s
-kubectl logs -f deployment/log-output -c writer
+old_pod=$(kubectl -n exercises get pods -l app=log-output -o name)
+kubectl -n exercises rollout restart deployment/log-output
+kubectl -n exercises rollout status deployment/log-output
+kubectl -n exercises wait --for=delete "$old_pod" --timeout=90s
+kubectl -n exercises logs -f deployment/log-output -c writer
 ```
 
 Compare the UUID before and after the restart. The replacement Pod has a fresh `emptyDir` and the writer generates a new UUID. The count stays the same because it lives in the separate Ping-pong Pod.
