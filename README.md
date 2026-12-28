@@ -90,6 +90,7 @@ Each exercise links to the application at its numbered Git tag. The application 
 | Exercise | Application | What to check |
 | --- | --- | --- |
 | [3.1](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.1/ping_pong) | [Ping-pong](ping_pong/) | Send two requests to `/pingpong` through the external LoadBalancer IP. |
+| [3.2](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/3.2/log_output) | [Log output](log_output/) and [Ping-pong](ping_pong/) | Compare `/status` before and after a request to `/pingpong` on the same Ingress IP. |
 
 ### GKE setup
 

@@ -20,16 +20,7 @@ kubectl kustomize ping_pong | sed "s|REGISTRY/|$REGISTRY/|g" | kubectl apply -f 
 kubectl -n exercises rollout status deployment/ping-pong
 ```
 
-Wait for the LoadBalancer to receive an external IP. Press Ctrl-C to stop watching, then test the counter.
-
-```sh
-kubectl -n exercises get service ping-pong -w
-ip=$(kubectl -n exercises get service ping-pong -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
-curl -fsS "http://$ip/pingpong"
-curl -fsS "http://$ip/pingpong"
-```
-
-A fresh counter returns `pong 0` and `pong 1`. Health checks on `/` leave the counter unchanged. Remove the load balancer after testing with `kubectl -n exercises delete service ping-pong`.
+This release uses a NodePort Service behind the [shared GKE Ingress](../log_output/). If upgrading from 3.1, delete the old LoadBalancer Service before applying the configuration above. The database and counter remain in place.
 
 ## Local cluster
 

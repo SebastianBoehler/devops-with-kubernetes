@@ -5,6 +5,12 @@ const { MESSAGE } = process.env;
 if (!MESSAGE) throw new Error('Set MESSAGE');
 
 createServer(async (request, response) => {
+  if (request.method === 'GET' && request.url === '/') {
+    response.writeHead(200, { 'Content-Type': 'text/plain' });
+    response.end('OK\n');
+    return;
+  }
+
   if (request.method !== 'GET' || request.url !== '/status') {
     response.writeHead(404);
     response.end();

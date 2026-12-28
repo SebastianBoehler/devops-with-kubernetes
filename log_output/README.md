@@ -1,5 +1,30 @@
 # Log output
 
+## GKE
+
+Deploy [Ping-pong](../ping_pong/) from the same tag first. Use the same shell and GKE context. From the repository root, build the image for the x86 node and apply the [GKE configuration](kustomization.yaml).
+
+```sh
+docker build --platform linux/amd64 -t "$REGISTRY/dwk-log-output:3.2" log_output
+docker push "$REGISTRY/dwk-log-output:3.2"
+kubectl kustomize log_output | sed "s|REGISTRY/|$REGISTRY/|g" | kubectl apply -f -
+kubectl -n exercises rollout status deployment/log-output
+kubectl -n exercises get ingress log-output -w
+```
+
+The GCE Ingress routes `/pingpong` and `/status` to separate NodePort Services. Each backend answers health checks on `/` without changing the counter. Allow several minutes for both backends to become healthy. Stop watching with Ctrl-C and check the same public IP.
+
+```sh
+ip=$(kubectl -n exercises get ingress log-output -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+curl -fsS "http://$ip/status"
+curl -fsS "http://$ip/pingpong"
+curl -fsS "http://$ip/status"
+```
+
+The count on the last line should increase by one. Remove the Ingress after testing with `kubectl -n exercises delete ingress log-output`. Wait for the load balancer to be removed before deleting the cluster.
+
+## Local cluster
+
 The writer creates a UUID at startup and replaces `/status/current.txt` every five seconds. The reader serves that file from the same Pod through a read-only mount of the shared `emptyDir`.
 
 Start the [local cluster](../README.md#local-cluster) and deploy [Ping-pong](../ping_pong/) in the same namespace. Then run these commands from `log_output/`.
