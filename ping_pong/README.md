@@ -64,3 +64,52 @@ kubectl -n exercises rollout status deployment/ping-pong
 kubectl -n exercises rollout restart statefulset/postgres
 kubectl -n exercises rollout status statefulset/postgres
 ```
+
+## 4.4 Canary rollout
+
+Start [Ping-pong locally](#local-cluster) and install [Prometheus](../prometheus/) in the same cluster. Run the following commands from `ping_pong/`. The second image tag points to the same build so only the rollout configuration changes.
+
+```sh
+kubectl create namespace argo-rollouts
+kubectl apply --server-side -n argo-rollouts -f https://github.com/argoproj/argo-rollouts/releases/download/v1.11.0/install.yaml
+kubectl -n argo-rollouts rollout status deployment/argo-rollouts
+docker tag dwk-ping-pong:4.1 dwk-ping-pong:4.4
+k3d image import dwk-ping-pong:4.4 -c dwk-helsinki
+kubectl apply -f canary/
+kubectl -n exercises wait --for=jsonpath='{.status.phase}'=Healthy rollout/ping-pong --timeout=90s
+```
+
+The [Rollout](canary/rollout.yaml) takes its Pod template from the Deployment and scales the Deployment to zero after the initial rollout. On each update, one of the two replicas runs the new image while the [AnalysisTemplate](canary/analysis-template.yaml) checks CPU usage.
+
+Prometheus sums the five-minute CPU rates of all named workload containers in `exercises`, including PostgreSQL. The query skips Pod sandboxes and aggregate cgroups. Argo checks immediately and every 30 seconds for five minutes. All 11 readings must be at most 0.5 CPU cores. An empty result or a single reading over the limit fails the analysis.
+
+### Reject an update
+
+Wait for at least two Prometheus scrapes. Check that the [CPU query](canary/analysis-template.yaml) returns a positive value in [Prometheus](http://127.0.0.1:9090/query). Temporarily set the limit to zero in the cluster.
+
+```sh
+sed 's/<= 0.5/<= 0/' canary/analysis-template.yaml | kubectl apply -f -
+kubectl -n exercises set image deployment/ping-pong ping-pong=dwk-ping-pong:4.4
+kubectl -n exercises wait --for=jsonpath='{.status.phase}'=Degraded rollout/ping-pong --timeout=120s
+kubectl -n exercises get analysisruns
+kubectl -n exercises get rs -l app=ping-pong -o wide
+```
+
+The AnalysisRun should show `Failed`. Once rollback completes, the two ready replicas should use `4.1` and the `4.4` ReplicaSet should have zero replicas.
+
+### Promote the same update
+
+Reset the Deployment template to the stable tag, restore the original limit and retry.
+
+```sh
+kubectl -n exercises set image deployment/ping-pong ping-pong=dwk-ping-pong:4.1
+kubectl -n exercises wait --for=jsonpath='{.status.phase}'=Healthy rollout/ping-pong --timeout=90s
+kubectl apply -f canary/analysis-template.yaml
+kubectl -n exercises set image deployment/ping-pong ping-pong=dwk-ping-pong:4.4
+kubectl -n exercises wait --for=jsonpath='{.status.phase}'=Progressing rollout/ping-pong --timeout=60s
+kubectl -n exercises wait --for=jsonpath='{.status.phase}'=Healthy rollout/ping-pong --timeout=420s
+kubectl -n exercises get analysisruns
+kubectl -n exercises get rs -l app=ping-pong -o wide
+```
+
+With CPU usage below the limit, the new AnalysisRun should show `Successful` and both replicas should run `4.4`.
