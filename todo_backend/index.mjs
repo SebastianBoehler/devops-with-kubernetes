@@ -24,7 +24,9 @@ await db.query(`
   )
 `);
 
-async function readTodo(request, send, entry) {
+await db.query('ALTER TABLE todos ADD COLUMN IF NOT EXISTS done boolean NOT NULL DEFAULT false');
+
+async function readBody(request, send) {
   if (request.headers['content-type']?.split(';')[0] !== 'application/json') {
     return send(415, { error: 'Expected application/json' });
   }
@@ -41,24 +43,24 @@ async function readTodo(request, send, entry) {
     return send(400, { error: 'Incomplete request' });
   }
 
-  let text;
   try {
-    text = JSON.parse(body)?.text;
+    const data = JSON.parse(body);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      return send(400, { error: 'Expected a JSON object' });
+    }
+    return data;
   } catch {
     return send(400, { error: 'Invalid JSON' });
   }
-  if (typeof text === 'string') entry.text = text;
-  if (typeof text !== 'string' || !text.trim() || text.includes('\0') || text.length > maxLength) {
-    return send(400, { error: `Enter a todo of 1 to ${maxLength} characters` });
-  }
-  return text.trim();
 }
 
 createServer(async (request, response) => {
-  const entry = { method: request.method, path: TODOS_PATH };
+  const path = request.url.split('?')[0];
+  const id = path.startsWith(`${TODOS_PATH}/`) ? path.slice(TODOS_PATH.length + 1) : null;
+  const entry = { method: request.method, path };
 
   function send(status, data) {
-    if (request.url === TODOS_PATH) {
+    if (path === TODOS_PATH || id !== null) {
       console.log(JSON.stringify({ ...entry, status, error: data.error }));
     }
     response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -77,8 +79,17 @@ createServer(async (request, response) => {
     return send(200, { status: 'ok' });
   }
   const readiness = request.method === 'GET' && request.url === '/readyz';
-  if (!readiness && request.url !== TODOS_PATH) return send(404, { error: 'Not found' });
-  if (request.method !== 'GET' && request.method !== 'POST') {
+  if (id !== null) {
+    if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id) > 9223372036854775807n) {
+      return send(404, { error: 'Todo not found' });
+    }
+    if (request.method !== 'PUT') {
+      response.setHeader('Allow', 'PUT');
+      return send(405, { error: 'Method not allowed' });
+    }
+  } else if (!readiness && path !== TODOS_PATH) {
+    return send(404, { error: 'Not found' });
+  } else if (request.method !== 'GET' && request.method !== 'POST') {
     response.setHeader('Allow', 'GET, POST');
     return send(405, { error: 'Method not allowed' });
   }
@@ -89,12 +100,28 @@ createServer(async (request, response) => {
       return send(200, { status: 'ready' });
     }
     if (request.method === 'GET') {
-      const result = await db.query('SELECT text FROM todos ORDER BY id');
+      const result = await db.query('SELECT id, text, done FROM todos ORDER BY id');
       return send(200, result.rows);
     }
-    const text = await readTodo(request, send, entry);
-    if (!text) return;
-    const result = await db.query('INSERT INTO todos (text) VALUES ($1) RETURNING text', [text]);
+    const body = await readBody(request, send);
+    if (!body) return;
+    if (id !== null) {
+      if (typeof body.done !== 'boolean') return send(400, { error: 'Expected a boolean done field' });
+      const result = await db.query(
+        'UPDATE todos SET done = $1 WHERE id = $2 RETURNING id, text, done', [body.done, id]
+      );
+      if (!result.rowCount) return send(404, { error: 'Todo not found' });
+      return send(200, result.rows[0]);
+    }
+
+    const { text } = body;
+    if (typeof text === 'string') entry.text = text;
+    if (typeof text !== 'string' || !text.trim() || text.includes('\0') || text.length > maxLength) {
+      return send(400, { error: `Enter a todo of 1 to ${maxLength} characters` });
+    }
+    const result = await db.query(
+      'INSERT INTO todos (text) VALUES ($1) RETURNING id, text, done', [text.trim()]
+    );
     send(201, result.rows[0]);
   } catch (error) {
     console.error(error);

@@ -141,6 +141,7 @@ Check the context before applying any manifests. Run the application instruction
 | [4.2](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.2/todo_app) | [Todo app](todo_app/) and [Todo backend](todo_backend/) | Use [Break app](todo_app/#42-readiness-and-liveness) to trigger a restart and check that saved todos survive. |
 | [4.3](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.3/prometheus) | [Prometheus](prometheus/) | Compare the PromQL count of Pods owned by StatefulSets with the owners reported by Kubernetes. |
 | [4.4](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.4/ping_pong) | [Ping-pong](ping_pong/) | Test the [canary](ping_pong/#44-canary-rollout) with a CPU threshold that rejects the update, then allow it to pass. |
+| [4.5](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.5/todo_app) | [Todo app](todo_app/) and [Todo backend](todo_backend/) | Check a todo, reload, then uncheck it and verify that both changes persist. |
 
 ## Local cluster
 

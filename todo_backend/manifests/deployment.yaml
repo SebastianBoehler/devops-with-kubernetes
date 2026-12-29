@@ -29,7 +29,7 @@ spec:
           command: ["sh", "-c", "until pg_isready -q; do sleep 2; done"]
       containers:
         - name: todo-backend
-          image: dwk-todo-backend:4.2
+          image: dwk-todo-backend:4.5
           resources:
             requests:
               cpu: "50m"

@@ -93,18 +93,37 @@
         const response = await fetch(form.action);
         if (!response.ok) throw new Error('Could not load todos');
         const todos = await response.json();
-        for (const todo of todos) addTodo(todo.text);
+        for (const todo of todos) addTodo(todo);
         setBusy(false);
       } catch {
         message.textContent = 'Could not load todos. Reload the page to try again.';
       }
     }
 
-    function addTodo(text) {
+    function addTodo({ id, text, done }) {
       const item = document.createElement('li');
       const label = document.createElement('label');
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
+      checkbox.checked = done;
+      checkbox.addEventListener('change', async () => {
+        checkbox.disabled = true;
+        message.textContent = '';
+        try {
+          const response = await fetch(`${form.action}/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ done: checkbox.checked }),
+          });
+          if (!response.ok) throw new Error('Could not update todo');
+          done = (await response.json()).done;
+        } catch {
+          message.textContent = 'Could not update your todo. Please try again.';
+        } finally {
+          checkbox.checked = done;
+          checkbox.disabled = false;
+        }
+      });
       label.append(checkbox, text);
       item.append(label);
       list.append(item);
@@ -128,7 +147,7 @@
         });
         if (!response.ok) throw new Error('Could not save todo');
         const todo = await response.json();
-        addTodo(todo.text);
+        addTodo(todo);
         form.reset();
       } catch {
         message.textContent = 'Could not save your todo. Please try again.';

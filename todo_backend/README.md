@@ -16,8 +16,8 @@ The [PostgreSQL StatefulSet](../postgres/postgres.yaml) runs one replica in `pro
 Deploy the application.
 
 ```sh
-docker build -t dwk-todo-backend:4.2 .
-k3d image import dwk-todo-backend:4.2 -c dwk-helsinki
+docker build -t dwk-todo-backend:4.5 .
+k3d image import dwk-todo-backend:4.5 -c dwk-helsinki
 kubectl apply -f ../config/project.yaml
 kubectl apply -f manifests/
 kubectl -n project rollout status deployment/todo-backend
@@ -32,7 +32,16 @@ curl -i -H 'Content-Type: application/json' -d '{"text":"Return library books"}'
 curl -i http://127.0.0.1:8081/todos
 ```
 
-POST returns the new todo with HTTP 201. GET returns the list as a JSON array. Each todo has a nonblank `text` field of up to 140 characters. PostgreSQL assigns each todo an ID. The backend returns the list in ID order.
+POST returns the new todo with HTTP 201. GET returns the list as a JSON array. Each todo has a nonblank `text` field of up to 140 characters. PostgreSQL assigns each todo an ID. The backend returns the list in ID order. Existing rows start with `done` set to `false` when the backend adds the column.
+
+Use an ID from the list to mark a todo done. Send `false` to reopen it.
+
+```sh
+id=$(curl -fsS http://127.0.0.1:8081/todos | jq -r '.[-1].id')
+curl -i -X PUT -H 'Content-Type: application/json' -d '{"done":true}' "http://127.0.0.1:8081/todos/$id"
+```
+
+The response contains the updated todo. A missing ID returns HTTP 404. A non-boolean `done` returns HTTP 400.
 
 Replace the backend and database Pods, then confirm that the same todos are listed.
 

@@ -1,6 +1,6 @@
 # Todo app
 
-Type up to 140 characters and press **Send** or Enter. Reload to fetch the list from the [Todo backend](../todo_backend/). PostgreSQL keeps the todos across backend restarts. Checkbox selections are local to the page.
+Type up to 140 characters and press **Send** or Enter. Reload to fetch the list from the [Todo backend](../todo_backend/). PostgreSQL keeps the todos across backend restarts. Check a todo to mark it done or uncheck it to reopen it. The page sends `PUT /todos/<id>` with a boolean `done` field. Reload to verify the saved state.
 
 The page displays a random photo from Lorem Picsum. The server caches it on a [persistent volume](manifests/photo-claim.yaml) provisioned by the cluster. The first request after ten minutes fetches a new photo.
 
@@ -24,7 +24,7 @@ bash todo_app/gke/deploy.sh
 
 The [deploy script](gke/deploy.sh) renders the [root Kustomization](../kustomization.yaml), substitutes the registry and tag, applies the resources and waits for the workloads. The photo volume uses the default storage class. The frontend uses `Recreate` so the previous Pod releases the disk before its replacement starts.
 
-The [Gateway](gke/gateway.yaml) sends `/` and `/photo.jpg` to the frontend and `/todos` to the backend. The backend health check uses `/readyz`. Allow a few minutes for routing to take effect.
+The [Gateway](gke/gateway.yaml) sends `/` and `/photo.jpg` to the frontend and the `/todos` path prefix to the backend. The backend health check uses `/readyz`. Allow a few minutes for routing to take effect.
 
 ```sh
 kubectl -n project wait --for=condition=Programmed gateway/todo --timeout=10m
@@ -151,8 +151,8 @@ The backend writes a JSON line to standard output after inserting the row. The [
 Start the [local cluster](../README.md#local-cluster) and deploy the [Todo backend](../todo_backend/) first. Run these commands from `todo_app/`.
 
 ```sh
-docker build -t dwk-todo-app:4.2 .
-k3d image import dwk-todo-app:4.2 -c dwk-helsinki
+docker build -t dwk-todo-app:4.5 .
+k3d image import dwk-todo-app:4.5 -c dwk-helsinki
 kubectl apply -f ../namespaces/project.yaml
 kubectl apply -f ../config/project.yaml
 kubectl apply -f manifests/
