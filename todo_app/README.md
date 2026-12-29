@@ -2,6 +2,8 @@
 
 Type up to 140 characters and press **Send** or Enter. Reload to fetch the list from the [Todo backend](../todo_backend/). PostgreSQL keeps the todos across backend restarts. Check a todo to mark it done or uncheck it to reopen it. The page sends `PUT /todos/<id>` with a boolean `done` field. Reload to verify the saved state.
 
+For notifications, deploy the [broadcaster](../broadcaster/) after the backend. It forwards changes through NATS to a generic webhook.
+
 The page displays a random photo from Lorem Picsum. The server caches it on a [persistent volume](manifests/photo-claim.yaml) provisioned by the cluster. The first request after ten minutes fetches a new photo.
 
 ## GKE
@@ -13,7 +15,7 @@ kubectl apply -f namespaces/project.yaml
 openssl rand -hex 32 | tr -d '\n' | kubectl -n project create secret generic postgres-password --from-file=PGPASSWORD=/dev/stdin
 ```
 
-Build and push all three images to the same repository.
+Export `WEBHOOK_URL` in your shell with the address of the generic [webhook](../broadcaster/). The deploy script stores it in the target namespace as a Secret. Build and push all four images to the same repository.
 
 ```sh
 export BRANCH=main
@@ -36,7 +38,7 @@ Open the root URL in a browser, add a todo and reload. Check the photo and the s
 
 ## Automatic deployment
 
-The [workflow](../.github/workflows/deploy.yaml) builds and deploys all three images on branch pushes when `GKE_DEPLOY_ENABLED` is `true`. Each image uses the commit SHA as its tag. Tags and branch deletions skip deployment.
+The [workflow](../.github/workflows/deploy.yaml) builds and deploys all four images on branch pushes when `GKE_DEPLOY_ENABLED` is `true`. Each image uses the commit SHA as its tag. Tags and branch deletions skip deployment.
 
 `main` uses `project`. A branch such as `demo` gets `todo-demo` with its own Gateway, database password and disks. Use valid Kubernetes namespace names for branches. [Long names](gke/branch.sh) over 58 characters use a hash to fit the namespace limit. Repeated pushes reuse the branch's password and storage.
 
@@ -49,7 +51,7 @@ kubectl apply -f todo_app/gke/deployer.yaml
 kubectl create clusterrolebinding todo-deployer --clusterrole=todo-deployer --user="$SERVICE_ACCOUNT"
 ```
 
-4. Allow `main` and trusted preview branches in the GitHub environment `gke`. Set its secrets `GKE_PROJECT`, `GKE_ZONE`, `GKE_CLUSTER`, `SERVICE_ACCOUNT` and `WORKLOAD_IDENTITY_PROVIDER`. The provider value is its full resource name.
+4. Allow `main` and trusted preview branches in the GitHub environment `gke`. Set its secrets `GKE_PROJECT`, `GKE_ZONE`, `GKE_CLUSTER`, `SERVICE_ACCOUNT`, `WEBHOOK_URL` and `WORKLOAD_IDENTITY_PROVIDER`. The provider value is its full resource name. Trusted previews use the same webhook as the main branch.
 5. Enable the repository variable. Push to `main` and a test branch. Check both addresses with `kubectl get gateways -A`. Add a todo in one environment and verify it only appears there. Delete the test branch while deployment is still enabled.
 
 The [cleanup workflow](../.github/workflows/delete.yaml) runs from `main`. It checks the namespace's `todo-branch` label, removes the route and Gateway, then deletes the preview namespace including its volume claims. Check `kubectl get namespaces` and confirm that the main app still serves its todos. Remove the repository variable before tearing down the lab.

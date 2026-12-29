@@ -13,13 +13,14 @@ kubectl -n project rollout status statefulset/postgres --timeout=120s
 
 The [PostgreSQL StatefulSet](../postgres/postgres.yaml) runs one replica in `project`. Its headless Service is named `postgres`. The client reads connection settings from the `postgres-client` ConfigMap and the password from the `postgres-password` Secret.
 
-Deploy the application.
+Deploy the application and its [NATS server](manifests/nats.yaml). Each project namespace has its own broker.
 
 ```sh
-docker build -t dwk-todo-backend:4.5 .
-k3d image import dwk-todo-backend:4.5 -c dwk-helsinki
+docker build -t dwk-todo-backend:4.6 .
+k3d image import dwk-todo-backend:4.6 -c dwk-helsinki
 kubectl apply -f ../config/project.yaml
 kubectl apply -f manifests/
+kubectl -n project rollout status deployment/nats
 kubectl -n project rollout status deployment/todo-backend
 ```
 
@@ -41,7 +42,7 @@ id=$(curl -fsS http://127.0.0.1:8081/todos | jq -r '.[-1].id')
 curl -i -X PUT -H 'Content-Type: application/json' -d '{"done":true}' "http://127.0.0.1:8081/todos/$id"
 ```
 
-The response contains the updated todo. A missing ID returns HTTP 404. A non-boolean `done` returns HTTP 400.
+The response contains the updated todo. A missing ID returns HTTP 404. A non-boolean `done` returns HTTP 400. The backend publishes saved todos to `todos.created` and completion changes to `todos.updated`. Repeating the same state produces no event. Deploy the [broadcaster](../broadcaster/) to deliver notifications.
 
 Replace the backend and database Pods, then confirm that the same todos are listed.
 

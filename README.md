@@ -143,6 +143,14 @@ Check the context before applying any manifests. Run the application instruction
 | [4.4](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.4/ping_pong) | [Ping-pong](ping_pong/) | Test the [canary](ping_pong/#44-canary-rollout) with a CPU threshold that rejects the update, then allow it to pass. |
 | [4.5](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.5/todo_app) | [Todo app](todo_app/) and [Todo backend](todo_backend/) | Check a todo, reload, then uncheck it and verify that both changes persist. |
 
+## Messaging systems
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-5/messaging-systems)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [4.6](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.6/broadcaster) | [Broadcaster](broadcaster/) and [Todo backend](todo_backend/) | Create, complete and reopen a todo. Verify one webhook delivery per change with six replicas. |
+
 ## Local cluster
 
 Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.

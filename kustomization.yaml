@@ -10,6 +10,8 @@ resources:
   - todo_app/gke/gateway.yaml
   - todo_backend/manifests/deployment.yaml
   - todo_backend/manifests/service.yaml
+  - todo_backend/manifests/nats.yaml
+  - broadcaster/manifests/deployment.yaml
   - todo_job/manifests/cronjob.yaml
 images:
   - name: dwk-todo-app
@@ -17,6 +19,9 @@ images:
     newTag: TAG
   - name: dwk-todo-backend
     newName: REGISTRY/dwk-todo-backend
+    newTag: TAG
+  - name: dwk-broadcaster
+    newName: REGISTRY/dwk-broadcaster
     newTag: TAG
   - name: dwk-todo-job
     newName: REGISTRY/dwk-todo-job

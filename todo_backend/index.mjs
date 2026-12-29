@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { connect } from '@nats-io/transport-node';
 import { Pool } from 'pg';
 
 const port = Number(process.env.PORT);
@@ -25,6 +26,20 @@ await db.query(`
 `);
 
 await db.query('ALTER TABLE todos ADD COLUMN IF NOT EXISTS done boolean NOT NULL DEFAULT false');
+
+const nats = await connect({
+  servers: 'nats://nats:4222',
+  waitOnFirstConnect: true,
+  maxReconnectAttempts: -1,
+});
+
+function publish(subject, todo) {
+  try {
+    nats.publish(subject, JSON.stringify(todo));
+  } catch (error) {
+    console.error('Could not publish todo event', error);
+  }
+}
 
 async function readBody(request, send) {
   if (request.headers['content-type']?.split(';')[0] !== 'application/json') {
@@ -108,10 +123,16 @@ createServer(async (request, response) => {
     if (id !== null) {
       if (typeof body.done !== 'boolean') return send(400, { error: 'Expected a boolean done field' });
       const result = await db.query(
-        'UPDATE todos SET done = $1 WHERE id = $2 RETURNING id, text, done', [body.done, id]
+        'UPDATE todos SET done = $1 WHERE id = $2 AND done <> $1 RETURNING id, text, done',
+        [body.done, id]
       );
-      if (!result.rowCount) return send(404, { error: 'Todo not found' });
-      return send(200, result.rows[0]);
+      if (result.rowCount) {
+        publish('todos.updated', result.rows[0]);
+        return send(200, result.rows[0]);
+      }
+      const current = await db.query('SELECT id, text, done FROM todos WHERE id = $1', [id]);
+      if (!current.rowCount) return send(404, { error: 'Todo not found' });
+      return send(200, current.rows[0]);
     }
 
     const { text } = body;
@@ -122,6 +143,7 @@ createServer(async (request, response) => {
     const result = await db.query(
       'INSERT INTO todos (text) VALUES ($1) RETURNING id, text, done', [text.trim()]
     );
+    publish('todos.created', result.rows[0]);
     send(201, result.rows[0]);
   } catch (error) {
     console.error(error);

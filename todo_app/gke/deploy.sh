@@ -18,11 +18,13 @@ if [[ "$BRANCH" != main ]]; then
   fi
 fi
 
+bash broadcaster/webhook.sh "$namespace"
+
 kubectl kustomize . |
   sed -e "s|^  namespace: project$|  namespace: $namespace|" \
       -e "s|REGISTRY/|$REGISTRY/|g" -e "s|:TAG$|:$TAG|" |
   kubectl -n "$namespace" apply --validate=strict -f -
 
-for resource in statefulset/postgres deployment/todo-backend deployment/todo-app; do
+for resource in statefulset/postgres deployment/nats deployment/broadcaster deployment/todo-backend deployment/todo-app; do
   kubectl -n "$namespace" rollout status "$resource" --timeout=5m
 done

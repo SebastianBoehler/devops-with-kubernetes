@@ -43,4 +43,6 @@ jobs:
           bash todo_app/gke/build.sh
 
       - name: Deploy and wait for rollouts
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
         run: bash todo_app/gke/deploy.sh
