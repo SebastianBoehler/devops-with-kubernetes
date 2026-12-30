@@ -1,0 +1,421 @@
+apiVersion: v1
+data:
+  PGDATABASE: postgres
+  PGHOST: postgres
+  PGPORT: "5432"
+  PGUSER: postgres
+kind: ConfigMap
+metadata:
+  name: postgres-client
+  namespace: project
+---
+apiVersion: v1
+data:
+  TODO_MAX_LENGTH: "140"
+  TODOS_PATH: /todos
+kind: ConfigMap
+metadata:
+  name: todo-config
+  namespace: project
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nats
+  namespace: project
+spec:
+  ports:
+  - port: 4222
+  selector:
+    app: nats
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: project
+spec:
+  clusterIP: None
+  ports:
+  - name: postgres
+    port: 5432
+  selector:
+    app: postgres
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-app
+  namespace: project
+spec:
+  ports:
+  - port: 80
+    targetPort: 3000
+  selector:
+    app: todo-app
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-backend
+  namespace: project
+spec:
+  ports:
+  - port: 80
+    targetPort: 3000
+  selector:
+    app: todo-backend
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: todo-photos
+  namespace: project
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 16Mi
+  storageClassName: local-path
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: broadcaster
+  namespace: project
+spec:
+  replicas: 6
+  selector:
+    matchLabels:
+      app: broadcaster
+  template:
+    metadata:
+      labels:
+        app: broadcaster
+    spec:
+      containers:
+      - env:
+        - name: WEBHOOK_URL
+          valueFrom:
+            secretKeyRef:
+              key: WEBHOOK_URL
+              name: broadcaster-webhook
+        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-broadcaster:7d0392a3fd420f7afd92d50eadde644c879d0c22
+        imagePullPolicy: IfNotPresent
+        name: broadcaster
+        resources:
+          limits:
+            cpu: 200m
+            memory: 128Mi
+          requests:
+            cpu: 10m
+            memory: 48Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nats
+  namespace: project
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nats
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: nats
+    spec:
+      containers:
+      - image: nats:2.15.4-alpine
+        imagePullPolicy: IfNotPresent
+        name: nats
+        ports:
+        - containerPort: 4222
+        readinessProbe:
+          periodSeconds: 3
+          tcpSocket:
+            port: 4222
+        resources:
+          limits:
+            cpu: 200m
+            memory: 128Mi
+          requests:
+            cpu: 20m
+            memory: 32Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-app
+  namespace: project
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: todo-app
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: todo-app
+    spec:
+      containers:
+      - env:
+        - name: PORT
+          value: "3000"
+        - name: PHOTO_PATH
+          value: /photo.jpg
+        - name: PHOTO_URL
+          value: https://picsum.photos/1200/640
+        - name: PHOTO_FILE
+          value: /photos/current.jpg
+        - name: PHOTO_CACHE_MS
+          value: "600000"
+        - name: PHOTO_TIMEOUT_MS
+          value: "15000"
+        envFrom:
+        - configMapRef:
+            name: todo-config
+        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-todo-app:7d0392a3fd420f7afd92d50eadde644c879d0c22
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 2
+          httpGet:
+            path: /
+            port: 3000
+          periodSeconds: 5
+          terminationGracePeriodSeconds: 2
+          timeoutSeconds: 2
+        name: todo-app
+        ports:
+        - containerPort: 3000
+        readinessProbe:
+          failureThreshold: 1
+          httpGet:
+            path: /
+            port: 3000
+          periodSeconds: 3
+          timeoutSeconds: 2
+        resources:
+          limits:
+            cpu: 300m
+            memory: 192Mi
+          requests:
+            cpu: 50m
+            memory: 96Mi
+        volumeMounts:
+        - mountPath: /photos
+          name: photos
+      securityContext:
+        fsGroup: 1000
+      volumes:
+      - name: photos
+        persistentVolumeClaim:
+          claimName: todo-photos
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-backend
+  namespace: project
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: todo-backend
+  template:
+    metadata:
+      labels:
+        app: todo-backend
+    spec:
+      containers:
+      - env:
+        - name: PORT
+          value: "3000"
+        - name: MAX_BODY_LENGTH
+          value: "4096"
+        envFrom:
+        - configMapRef:
+            name: todo-config
+        - configMapRef:
+            name: postgres-client
+        - secretRef:
+            name: postgres-password
+        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-todo-backend:7d0392a3fd420f7afd92d50eadde644c879d0c22
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 2
+          httpGet:
+            path: /healthz
+            port: 3000
+          periodSeconds: 5
+          terminationGracePeriodSeconds: 2
+          timeoutSeconds: 2
+        name: todo-backend
+        ports:
+        - containerPort: 3000
+        readinessProbe:
+          failureThreshold: 1
+          httpGet:
+            path: /readyz
+            port: 3000
+          periodSeconds: 3
+          timeoutSeconds: 2
+        resources:
+          limits:
+            cpu: 300m
+            memory: 192Mi
+          requests:
+            cpu: 50m
+            memory: 96Mi
+      initContainers:
+      - command:
+        - sh
+        - -c
+        - until pg_isready -q; do sleep 2; done
+        envFrom:
+        - configMapRef:
+            name: postgres-client
+        image: postgres:17
+        name: wait-for-postgres
+        resources:
+          limits:
+            cpu: 100m
+            memory: 64Mi
+          requests:
+            cpu: 10m
+            memory: 16Mi
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: project
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  serviceName: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+      - env:
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: PGPASSWORD
+              name: postgres-password
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        image: postgres:17
+        name: postgres
+        ports:
+        - containerPort: 5432
+        readinessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -h
+            - 127.0.0.1
+            - -U
+            - postgres
+          periodSeconds: 2
+        volumeMounts:
+        - mountPath: /var/lib/postgresql/data
+          name: data
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 1Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: wikipedia-todo
+  namespace: project
+spec:
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 60
+      backoffLimit: 0
+      template:
+        spec:
+          containers:
+          - env:
+            - name: WIKIPEDIA_URL
+              value: https://en.wikipedia.org/wiki/Special:Random
+            - name: USER_AGENT
+              value: HelsinkiTodo/1.0 (https://github.com/SebastianBoehler/devops-with-kubernetes)
+            - name: TODO_BACKEND_URL
+              value: http://todo-backend
+            envFrom:
+            - configMapRef:
+                name: todo-config
+            image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-todo-job:7d0392a3fd420f7afd92d50eadde644c879d0c22
+            imagePullPolicy: IfNotPresent
+            name: wikipedia-todo
+            resources:
+              limits:
+                cpu: 300m
+                memory: 192Mi
+              requests:
+                cpu: 50m
+                memory: 96Mi
+          restartPolicy: Never
+  schedule: 0 * * * *
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: todo-app
+  namespace: project
+spec:
+  ingressClassName: traefik
+  rules:
+  - http:
+      paths:
+      - backend:
+          service:
+            name: todo-app
+            port:
+              number: 80
+        path: /
+        pathType: Exact
+      - backend:
+          service:
+            name: todo-app
+            port:
+              number: 80
+        path: /photo.jpg
+        pathType: Exact
+      - backend:
+          service:
+            name: todo-backend
+            port:
+              number: 80
+        path: /break
+        pathType: Exact
+      - backend:
+          service:
+            name: todo-backend
+            port:
+              number: 80
+        path: /todos
+        pathType: Prefix

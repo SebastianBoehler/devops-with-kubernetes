@@ -1,0 +1,205 @@
+apiVersion: v1
+data:
+  MESSAGE: hello world
+  information.txt: this text is from file
+kind: ConfigMap
+metadata:
+  name: log-output-config
+  namespace: exercises
+---
+apiVersion: v1
+data:
+  PGDATABASE: postgres
+  PGHOST: postgres
+  PGPORT: "5432"
+  PGUSER: postgres
+kind: ConfigMap
+metadata:
+  name: postgres-client
+  namespace: exercises
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: log-output
+  namespace: exercises
+spec:
+  ports:
+  - port: 80
+    targetPort: 3000
+  selector:
+    app: log-output
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ping-pong
+  namespace: exercises
+spec:
+  ports:
+  - port: 80
+    targetPort: 3000
+  selector:
+    app: ping-pong
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: exercises
+spec:
+  clusterIP: None
+  ports:
+  - name: postgres
+    port: 5432
+  selector:
+    app: postgres
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: log-output
+  namespace: exercises
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: log-output
+  template:
+    metadata:
+      labels:
+        app: log-output
+    spec:
+      containers:
+      - command:
+        - node
+        - writer.mjs
+        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-log-output:7d0392a3fd420f7afd92d50eadde644c879d0c22
+        imagePullPolicy: IfNotPresent
+        name: writer
+        volumeMounts:
+        - mountPath: /status
+          name: status
+      - env:
+        - name: MESSAGE
+          valueFrom:
+            configMapKeyRef:
+              key: MESSAGE
+              name: log-output-config
+        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-log-output:7d0392a3fd420f7afd92d50eadde644c879d0c22
+        imagePullPolicy: IfNotPresent
+        name: reader
+        ports:
+        - containerPort: 3000
+        readinessProbe:
+          failureThreshold: 1
+          httpGet:
+            path: /status
+            port: 3000
+          periodSeconds: 5
+          timeoutSeconds: 4
+        volumeMounts:
+        - mountPath: /status
+          name: status
+          readOnly: true
+        - mountPath: /config
+          name: config
+          readOnly: true
+      securityContext:
+        fsGroup: 1000
+      volumes:
+      - emptyDir: {}
+        name: status
+      - configMap:
+          items:
+          - key: information.txt
+            path: information.txt
+          name: log-output-config
+        name: config
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ping-pong
+  namespace: exercises
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ping-pong
+  template:
+    metadata:
+      labels:
+        app: ping-pong
+    spec:
+      containers:
+      - envFrom:
+        - configMapRef:
+            name: postgres-client
+        - secretRef:
+            name: postgres-password
+        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-ping-pong:7d0392a3fd420f7afd92d50eadde644c879d0c22
+        imagePullPolicy: IfNotPresent
+        name: ping-pong
+        ports:
+        - containerPort: 3000
+        readinessProbe:
+          failureThreshold: 1
+          httpGet:
+            path: /count
+            port: 3000
+          periodSeconds: 5
+          timeoutSeconds: 2
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: exercises
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  serviceName: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+      - env:
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: PGPASSWORD
+              name: postgres-password
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        image: postgres:17
+        name: postgres
+        ports:
+        - containerPort: 5432
+        readinessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -h
+            - 127.0.0.1
+            - -U
+            - postgres
+          periodSeconds: 2
+        volumeMounts:
+        - mountPath: /var/lib/postgresql/data
+          name: data
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 1Gi
