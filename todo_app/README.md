@@ -6,6 +6,20 @@ For notifications, deploy the [broadcaster](../broadcaster/) after the backend. 
 
 The page displays a random photo from Lorem Picsum. The server caches it on a [persistent volume](manifests/photo-claim.yaml) provisioned by the cluster. The first request after ten minutes fetches a new photo.
 
+## 4.8 GitOps
+
+Use the [GitOps setup](../gitops/) with `NS=project`. If Argo CD is already running from 4.7, reapply `gitops/project.yaml` to allow the new namespace. The [release](../gitops/todo/kustomization.yaml) includes the frontend, backend, Wikipedia job, NATS, six broadcasters, PostgreSQL and the photo claim.
+
+Export `WEBHOOK_URL` for a [generic receiver](../broadcaster/) you control. Run these commands from the repository root after preparing the namespace.
+
+```sh
+bash broadcaster/webhook.sh project
+kubectl apply -f gitops/todo/application.yaml
+kubectl -n argocd get application todo --watch
+```
+
+Once healthy, press Ctrl-C. Open [My todos](http://127.0.0.1:8081/), add a todo and check it. Change the heading in [index.html](index.html), commit and push to `main`. [Verify the rollout](../gitops/#verify-a-rollout), then reload. The heading should change and the todo should remain checked.
+
 ## GKE
 
 Follow the [GKE setup](../README.md#gke-setup) and run these commands from the repository root. Create the namespace and database Secret once. Keep the same password for the lifetime of the database volume.
@@ -36,9 +50,9 @@ curl -fsS "http://$ip/todos"
 
 Open the root URL in a browser, add a todo and reload. Check the photo and the saved item. The [hourly job](../todo_job/) adds a Wikipedia reading task. To end the lab, delete the HTTPRoute and Gateway before deleting the cluster. Check for remaining load balancers, disks and images.
 
-## Automatic deployment
+## Optional GKE deployment for Chapter 4
 
-The [workflow](../.github/workflows/deploy.yaml) builds and deploys all four images on branch pushes when `GKE_DEPLOY_ENABLED` is `true`. Each image uses the commit SHA as its tag. Tags and branch deletions skip deployment.
+Keep `GKE_DEPLOY_ENABLED` unset for GitOps. The [GKE workflow](../.github/workflows/deploy.yaml) builds and deploys all four images on branch pushes when `GKE_DEPLOY_ENABLED` is `true`. Each image uses the commit SHA as its tag. Tags and branch deletions skip deployment.
 
 `main` uses `project`. A branch such as `demo` gets `todo-demo` with its own Gateway, database password and disks. Use valid Kubernetes namespace names for branches. [Long names](gke/branch.sh) over 58 characters use a hash to fit the namespace limit. Repeated pushes reuse the branch's password and storage.
 

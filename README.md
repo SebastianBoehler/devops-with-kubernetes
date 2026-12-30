@@ -158,6 +158,7 @@ Check the context before applying any manifests. Run the application instruction
 | Exercise | Application | What to check |
 | --- | --- | --- |
 | [4.7](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.7/log_output) | [Log output](log_output/) | Push to `main` and verify that Argo CD updates both Log output containers and Ping-pong. |
+| [4.8](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.8/todo_app) | [Todo app](todo_app/) | Check that Argo CD rolls out the Todo project after a push to `main` and saved todos survive. |
 
 ## Local cluster
 

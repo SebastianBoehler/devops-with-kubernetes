@@ -29,7 +29,7 @@ jobs:
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           export REGISTRY="ghcr.io/${GITHUB_REPOSITORY,,}" TAG="$GITHUB_SHA"
-          for app in log_output ping_pong; do
+          for app in log_output ping_pong todo_app todo_backend todo_job broadcaster; do
             docker buildx build --platform linux/amd64,linux/arm64 --push \
               --tag "$REGISTRY/dwk-${app//_/-}:$TAG" "$app"
           done
@@ -44,7 +44,7 @@ jobs:
             git switch --orphan gitops
           fi
           cp -R "$RUNNER_TEMP/release/." .
-          git add log-output
+          git add log-output todo
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git diff --cached --quiet && exit 0

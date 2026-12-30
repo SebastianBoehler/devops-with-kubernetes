@@ -9,3 +9,5 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: exercises
+    - server: https://kubernetes.default.svc
+      namespace: project
