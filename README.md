@@ -151,6 +151,14 @@ Check the context before applying any manifests. Run the application instruction
 | --- | --- | --- |
 | [4.6](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.6/broadcaster) | [Broadcaster](broadcaster/) and [Todo backend](todo_backend/) | Create, complete and reopen a todo. Verify one webhook delivery per change with six replicas. |
 
+## GitOps
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-5/gitops)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [4.7](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.7/log_output) | [Log output](log_output/) | Push to `main` and verify that Argo CD updates both Log output containers and Ping-pong. |
+
 ## Local cluster
 
 Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.

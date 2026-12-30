@@ -1,0 +1,11 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: dwk
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/SebastianBoehler/devops-with-kubernetes.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: exercises
