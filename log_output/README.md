@@ -92,7 +92,7 @@ Run `kubectl -n exercises port-forward service/log-output 8083:80` and open [the
 
 Compare the third line with the writer logs. It changes every five seconds, independently of page refreshes.
 
-The reader gets the last line from `http://ping-pong/count` through the Kubernetes Service. Refreshing `/status` leaves the count unchanged. Use the [Ping-pong port forward](../ping_pong/#local-cluster) in a second terminal and visit [Ping-pong](http://127.0.0.1:8084/), then refresh `/status` to see the increment.
+The reader gets the last line from `http://ping-pong.exercises.svc.cluster.local/count` through the Kubernetes Service. Refreshing `/status` leaves the count unchanged. Use the [Ping-pong port forward](../ping_pong/#local-cluster) in a second terminal and visit [Ping-pong](http://127.0.0.1:8084/), then refresh `/status` to see the increment.
 
 ## Replace the Pod
 

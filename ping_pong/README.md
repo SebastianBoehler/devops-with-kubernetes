@@ -1,5 +1,44 @@
 # Ping-pong
 
+## 5.7 Serverless Ping-pong
+
+Use a fresh cluster with [Knative Serving and Kourier](../knative/). Follow the installation through the Magic DNS job. Run the following from the repository root with the same kubeconfig. The [overlay](knative/kustomization.yaml) replaces the regular Ping-pong Deployment and Service with a [Knative Service](knative/service.yaml). It uses the unchanged Ping-pong image built from the 5.6 commit.
+
+```sh
+CLUSTER=dwk-knative
+test "$(kubectl config current-context)" = "k3d-$CLUSTER"
+docker build -t dwk-log-output:5.7 log_output
+k3d image import -c "$CLUSTER" dwk-log-output:5.7
+kubectl apply -f namespaces/exercises.yaml
+openssl rand -hex 32 | tr -d '\n' | kubectl -n exercises create secret generic postgres-password --from-file=PGPASSWORD=/dev/stdin
+kubectl -n exercises apply -f postgres/postgres.yaml
+kubectl -n exercises rollout status statefulset/postgres --timeout=200s
+kubectl kustomize ping_pong/knative --load-restrictor LoadRestrictionsNone | kubectl apply -f -
+kubectl -n exercises wait --for=condition=Ready ksvc/ping-pong --timeout=4m
+kubectl -n exercises rollout status deployment/log-output
+kubectl -n exercises port-forward svc/log-output 8083:80
+```
+
+[Log output](../log_output/index.mjs) reads `http://ping-pong.exercises.svc.cluster.local/count`. Kourier routes by hostname. The reader probes its own `/` endpoint so idle probes let Ping-pong scale to zero. Knative checks `/count` because `/` increments the counter.
+
+In another terminal, send two requests through Kourier and leave the service idle. Close any clients polling the status endpoint.
+
+```sh
+host=$(kubectl -n exercises get ksvc ping-pong -o jsonpath='{.status.url}' | cut -d/ -f3)
+curl -fsS -H "Host: $host" http://127.0.0.1:8081/
+curl -fsS -H "Host: $host" http://127.0.0.1:8081/
+curl -fsS http://127.0.0.1:8083/status
+kubectl -n exercises wait --for=delete pod -l serving.knative.dev/service=ping-pong --timeout=4m
+kubectl -n exercises get revision,pods
+curl -fsS http://127.0.0.1:8083/status
+kubectl -n exercises get revision,pods
+curl -fsS -H "Host: $host" http://127.0.0.1:8081/
+```
+
+With a fresh database the responses were `pong 0` and `pong 1`. After the revision reached zero replicas, reading `/status` started a new pod and still returned `Ping / Pongs: 2`. The next ping returned `pong 2`. PostgreSQL stores the counter independently of the revision.
+
+Stop the port forward and remove the test cluster with `k3d cluster delete dwk-knative`.
+
 ## GKE
 
 Follow the [GKE setup](../README.md#gke-setup). From the repository root, initialize PostgreSQL once per namespace. Reuse the same Secret and volume for subsequent deployments.
@@ -54,7 +93,7 @@ kubectl -n exercises rollout status deployment/ping-pong
 
 Deploy [Log output](../log_output/) in the same namespace. In separate terminals, run `kubectl -n exercises port-forward service/ping-pong 8084:80` and `kubectl -n exercises port-forward service/log-output 8083:80`. With an empty database, the first [ping](http://127.0.0.1:8084/) returns `pong 0`. The [status page](http://127.0.0.1:8083/status) then shows `Ping / Pongs: 1`.
 
-Only `GET /` increments the counter. Log output reads it from `GET http://ping-pong/count` inside the cluster. A single SQL update increments the counter and returns its previous value.
+Only `GET /` increments the counter. Log output reads it from `GET http://ping-pong.exercises.svc.cluster.local/count` inside the cluster. A single SQL update increments the counter and returns its previous value.
 
 Check `/status` before and after replacing the Pods. The count should stay the same.
 

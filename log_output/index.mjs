@@ -4,8 +4,8 @@ import { createServer } from 'node:http';
 const { MESSAGE, GREETER_URL } = process.env;
 if (!MESSAGE) throw new Error('Set MESSAGE');
 
-async function getText(url) {
-  const result = await fetch(url, { signal: AbortSignal.timeout(3000) });
+async function getText(url, timeout = 3000) {
+  const result = await fetch(url, { signal: AbortSignal.timeout(timeout) });
   if (!result.ok) throw new Error(`${url} returned HTTP ${result.status}`);
   return result.text();
 }
@@ -27,7 +27,7 @@ createServer(async (request, response) => {
     const [info, status, count, greeting] = await Promise.all([
       readFile('/config/information.txt', 'utf8'),
       readFile('/status/current.txt', 'utf8'),
-      getText('http://ping-pong/count'),
+      getText('http://ping-pong.exercises.svc.cluster.local/count', 30000),
       GREETER_URL && getText(GREETER_URL),
     ]);
     response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });

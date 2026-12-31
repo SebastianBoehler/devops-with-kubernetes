@@ -1,0 +1,29 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: ping-pong
+  namespace: exercises
+spec:
+  template:
+    spec:
+      timeoutSeconds: 30
+      containers:
+        - image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-ping-pong:5fdacbd24b2ea58e438b0db2ece0eb19767bcdff
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          envFrom:
+            - configMapRef:
+                name: postgres-client
+            - secretRef:
+                name: postgres-password
+          ports:
+            - containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /count
