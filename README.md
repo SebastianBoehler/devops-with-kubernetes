@@ -162,6 +162,14 @@ Check the context before applying any manifests. Run the application instruction
 | [4.9](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.9/todo_app) | [Todo app](todo_app/) | Deploy main to staging and tags to production. Check webhook delivery and backups in production only. |
 | [4.10](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/4.10/todo_app) | [Todo app](todo_app/) | Follow the image tags from this repository to the [deployment configuration](https://github.com/SebastianBoehler/devops-with-kubernetes-config/tree/4.10). |
 
+## Custom resource definitions
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-6/custom-resource-definitions)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [5.1](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/5.1/dummy_site) | [DummySite](dummy_site/) | Create a site, open the HTML copy and delete the site to remove its Deployment and Service. |
+
 ## Local cluster
 
 Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.
