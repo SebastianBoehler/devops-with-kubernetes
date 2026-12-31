@@ -180,6 +180,16 @@ Check the context before applying any manifests. Run the application instruction
 | [5.3](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/5.3/log_output) | [Log output](log_output/) | Check the greeting in each status response and the 75/25 HTTPRoute in Kiali. |
 | [5.4](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/5.4/wikipedia) | [Wikipedia](wikipedia/) | Start with the Kubernetes article, then check that the sidecar replaces it without restarting NGINX. |
 
+## Beyond Kubernetes
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-6/beyond-kubernetes)
+
+Exercise 5.5 is a written comparison submitted directly on the course page.
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [5.6](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/5.6/knative) | [Knative](knative/) | Call the service, watch it scale to zero and split requests between two revisions. |
+
 ## Local cluster
 
 Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.

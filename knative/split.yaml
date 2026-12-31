@@ -1,0 +1,6 @@
+spec:
+  traffic:
+    - revisionName: hello-world
+      percent: 50
+    - revisionName: hello-knative
+      percent: 50
