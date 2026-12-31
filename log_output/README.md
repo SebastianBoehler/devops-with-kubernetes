@@ -1,15 +1,8 @@
 # Log output
 
-## 4.7 GitOps
+## GitOps
 
-Follow the [GitOps setup](../gitops/) with `NS=exercises`. The [release](../gitops/log-output/kustomization.yaml) includes both Log output containers, Ping-pong and PostgreSQL. From the repository root, register the [Application](../gitops/log-output/application.yaml) once.
-
-```sh
-kubectl apply -f gitops/log-output/application.yaml
-kubectl -n argocd get application log-output --watch
-```
-
-Once healthy, press Ctrl-C. Change `MESSAGE` in the [ConfigMap](manifests/configmap.yaml), commit and push to `main`. [Verify the rollout](../gitops/#verify-a-rollout), then start the port forward below. The second line of `/status` should show the new message. The new image tag restarts the reader so it picks up the environment change.
+Follow the [cluster setup](https://github.com/SebastianBoehler/devops-with-kubernetes-config/tree/4.10#bootstrap). Argo CD deploys both Log output containers, Ping-pong and PostgreSQL from the [configuration repository](https://github.com/SebastianBoehler/devops-with-kubernetes-config/tree/4.10/log-output). After pushing code to `main`, check the image tags and open [the status endpoint](http://localhost:8083/status) through the port forward.
 
 ```sh
 kubectl -n exercises get deployment log-output -o jsonpath='{.spec.template.spec.containers[*].image}'

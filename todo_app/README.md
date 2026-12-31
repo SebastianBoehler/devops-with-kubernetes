@@ -6,38 +6,18 @@ For notifications, deploy the [broadcaster](../broadcaster/) after the backend. 
 
 The page displays a random photo from Lorem Picsum. The server caches it on a [persistent volume](manifests/photo-claim.yaml) provisioned by the cluster. The first request after ten minutes fetches a new photo.
 
-## 4.9 GitOps environments
+## 4.10 GitOps repositories
 
-The [workflow](../.github/workflows/gitops.yaml) publishes images tagged with the source commit. The two Kustomize overlays share a [base](../gitops/todo/base/kustomization.yaml). Each namespace has its own PostgreSQL database, photo cache, Wikipedia job and NATS server.
+The [workflow](../.github/workflows/gitops.yaml) builds images from this repository and writes the source commit to the [configuration repository](https://github.com/SebastianBoehler/devops-with-kubernetes-config/tree/4.10). Argo CD watches its `main` branch. Each namespace has a separate PostgreSQL database, photo cache, Wikipedia job and NATS server.
 
 | Push | Namespace | Address | Notifications | Backup |
 | --- | --- | --- | --- | --- |
-| `main` | [staging](../gitops/todo/staging/kustomization.yaml) | [staging.localhost](http://staging.localhost:8081/) | Logs only | None |
-| Git tag | [production](../gitops/todo/production/kustomization.yaml) | [production.localhost](http://production.localhost:8081/) | Webhook | Daily at 02:00 UTC |
+| `main` | [staging](https://github.com/SebastianBoehler/devops-with-kubernetes-config/tree/4.10/todo/staging/kustomization.yaml) | [staging.localhost](http://staging.localhost:8081/) | Logs only | None |
+| Git tag | [production](https://github.com/SebastianBoehler/devops-with-kubernetes-config/tree/4.10/todo/production/kustomization.yaml) | [production.localhost](http://production.localhost:8081/) | Webhook | Daily at 02:00 UTC |
 
-Follow the [GitOps setup](../gitops/) on a fresh cluster. Prepare both namespaces, first with `NS=staging` and then with `NS=production`. Export `WEBHOOK_URL` for a receiver you control. Run from the repository root after the first main and tag builds succeed.
+Follow the [cluster setup and backup check](https://github.com/SebastianBoehler/devops-with-kubernetes-config/tree/4.10#bootstrap). Add a different todo at each address, reload and check that the lists stay separate. Check staging messages with `kubectl -n staging logs -l app=broadcaster --prefix --max-log-requests=6`. Only the production messages should reach the webhook.
 
-```sh
-bash broadcaster/webhook.sh production
-kubectl apply -f gitops/todo/staging/application.yaml -f gitops/todo/production/application.yaml
-kubectl -n production wait --for=create cronjob/todo-backup --timeout=5m
-kubectl -n production rollout status statefulset/postgres --timeout=3m
-kubectl -n production rollout status deployment/todo-backend --timeout=3m
-job=backup-$(date +%s)
-kubectl -n production create job "$job" --from=cronjob/todo-backup
-kubectl -n production wait --for=condition=complete "job/$job" --timeout=3m
-kubectl -n argocd get applications --watch
-```
-
-The first backup binds its volume on k3d. When both applications are healthy, press Ctrl-C. Add a different todo at each address. Each list should show only its own items. Look for the staging message in the logs and the production message at the webhook.
-
-```sh
-kubectl -n staging logs -l app=broadcaster --prefix --max-log-requests=6
-kubectl -n staging get cronjobs
-kubectl -n production get cronjobs
-```
-
-The [k3d backup job](../gitops/todo/production/backup.yaml) replaces the last dump on a dedicated volume after reading the new archive's table of contents. Deleting the cluster removes this local backup. The GKE procedure below stores backups outside the cluster.
+The [production job](https://github.com/SebastianBoehler/devops-with-kubernetes-config/tree/4.10/todo/production/backup.yaml) keeps the latest dump on a dedicated volume. Removing the local cluster deletes the dump. The GKE procedure below stores backups outside the cluster.
 
 ## GKE
 
