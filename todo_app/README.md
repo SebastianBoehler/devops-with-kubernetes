@@ -6,19 +6,38 @@ For notifications, deploy the [broadcaster](../broadcaster/) after the backend. 
 
 The page displays a random photo from Lorem Picsum. The server caches it on a [persistent volume](manifests/photo-claim.yaml) provisioned by the cluster. The first request after ten minutes fetches a new photo.
 
-## 4.8 GitOps
+## 4.9 GitOps environments
 
-Use the [GitOps setup](../gitops/) with `NS=project`. If Argo CD is already running from 4.7, reapply `gitops/project.yaml` to allow the new namespace. The [release](../gitops/todo/kustomization.yaml) includes the frontend, backend, Wikipedia job, NATS, six broadcasters, PostgreSQL and the photo claim.
+The [workflow](../.github/workflows/gitops.yaml) publishes images tagged with the source commit. The two Kustomize overlays share a [base](../gitops/todo/base/kustomization.yaml). Each namespace has its own PostgreSQL database, photo cache, Wikipedia job and NATS server.
 
-Export `WEBHOOK_URL` for a [generic receiver](../broadcaster/) you control. Run these commands from the repository root after preparing the namespace.
+| Push | Namespace | Address | Notifications | Backup |
+| --- | --- | --- | --- | --- |
+| `main` | [staging](../gitops/todo/staging/kustomization.yaml) | [staging.localhost](http://staging.localhost:8081/) | Logs only | None |
+| Git tag | [production](../gitops/todo/production/kustomization.yaml) | [production.localhost](http://production.localhost:8081/) | Webhook | Daily at 02:00 UTC |
+
+Follow the [GitOps setup](../gitops/) on a fresh cluster. Prepare both namespaces, first with `NS=staging` and then with `NS=production`. Export `WEBHOOK_URL` for a receiver you control. Run from the repository root after the first main and tag builds succeed.
 
 ```sh
-bash broadcaster/webhook.sh project
-kubectl apply -f gitops/todo/application.yaml
-kubectl -n argocd get application todo --watch
+bash broadcaster/webhook.sh production
+kubectl apply -f gitops/todo/staging/application.yaml -f gitops/todo/production/application.yaml
+kubectl -n production wait --for=create cronjob/todo-backup --timeout=5m
+kubectl -n production rollout status statefulset/postgres --timeout=3m
+kubectl -n production rollout status deployment/todo-backend --timeout=3m
+job=backup-$(date +%s)
+kubectl -n production create job "$job" --from=cronjob/todo-backup
+kubectl -n production wait --for=condition=complete "job/$job" --timeout=3m
+kubectl -n argocd get applications --watch
 ```
 
-Once healthy, press Ctrl-C. Open [My todos](http://127.0.0.1:8081/), add a todo and check it. Change the heading in [index.html](index.html), commit and push to `main`. [Verify the rollout](../gitops/#verify-a-rollout), then reload. The heading should change and the todo should remain checked.
+The first backup binds its volume on k3d. When both applications are healthy, press Ctrl-C. Add a different todo at each address. Each list should show only its own items. Look for the staging message in the logs and the production message at the webhook.
+
+```sh
+kubectl -n staging logs -l app=broadcaster --prefix --max-log-requests=6
+kubectl -n staging get cronjobs
+kubectl -n production get cronjobs
+```
+
+The [k3d backup job](../gitops/todo/production/backup.yaml) replaces the last dump on a dedicated volume after reading the new archive's table of contents. Deleting the cluster removes this local backup. The GKE procedure below stores backups outside the cluster.
 
 ## GKE
 

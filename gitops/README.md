@@ -1,6 +1,8 @@
 # GitOps on k3d
 
-A push to `main` starts the [GitHub Actions workflow](../.github/workflows/gitops.yaml). It builds Linux images for amd64 and arm64, tags them with the source commit SHA and pushes them to GitHub Container Registry. After all pushes succeed, [render.sh](render.sh) combines the manifests with Kustomize and writes the image references into the release files.
+A push to `main` or a tag starts the [GitHub Actions workflow](../.github/workflows/gitops.yaml). It builds Linux images for amd64 and arm64, tags them with the source commit SHA and pushes them to GitHub Container Registry. After all pushes succeed, [render.sh](render.sh) combines the manifests with Kustomize and writes the image references into the release files.
+
+Main updates Log output and Todo staging. Tags update only Todo production. Each run keeps the other environment at its previous revision.
 
 The workflow commits only the generated manifests to the `gitops` branch. Argo CD watches that branch and applies changes automatically. The workflow has no cluster credentials. Make changes on `main` because the next build replaces the generated files.
 

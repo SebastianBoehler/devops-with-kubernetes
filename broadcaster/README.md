@@ -2,7 +2,9 @@
 
 The [backend](../todo_backend/) publishes a saved todo to `todos.created` or `todos.updated` on [NATS](../todo_backend/manifests/nats.yaml). All six broadcaster replicas subscribe to `todos.*` in the same `broadcaster` queue group. NATS chooses one subscriber per event.
 
-The subscriber sends an HTTP POST to the generic webhook configured by `WEBHOOK_URL`. The receiver must accept JSON and return a 2xx response. A completed todo produces a payload like this.
+With `LOG_ONLY=true`, the staging subscriber prints each message and skips the HTTP request. Staging has no webhook Secret.
+
+In production the subscriber sends an HTTP POST to the generic webhook configured by `WEBHOOK_URL`. The receiver must accept JSON and return a 2xx response. A completed todo produces a payload like this.
 
 ```json
 {"user":"bot","message":"Todo #12 completed: Return library books"}

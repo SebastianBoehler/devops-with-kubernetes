@@ -1,17 +1,17 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: todo
+  name: todo-staging
   namespace: argocd
 spec:
   project: dwk
   source:
     repoURL: https://github.com/SebastianBoehler/devops-with-kubernetes.git
     targetRevision: gitops
-    path: todo
+    path: todo-staging
   destination:
     server: https://kubernetes.default.svc
-    namespace: project
+    namespace: staging
   syncPolicy:
     automated:
       prune: true

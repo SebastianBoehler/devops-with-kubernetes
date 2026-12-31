@@ -10,4 +10,6 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: exercises
     - server: https://kubernetes.default.svc
-      namespace: project
+      namespace: staging
+    - server: https://kubernetes.default.svc
+      namespace: production
