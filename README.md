@@ -170,6 +170,14 @@ Check the context before applying any manifests. Run the application instruction
 | --- | --- | --- |
 | [5.1](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/5.1/dummy_site) | [DummySite](dummy_site/) | Create a site, open the HTML copy and delete the site to remove its Deployment and Service. |
 
+## Service mesh
+
+[Course instructions](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-6/service-mesh)
+
+| Exercise | Application | What to check |
+| --- | --- | --- |
+| [5.2](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/5.2/istio) | [Bookinfo](istio/) | Inspect the Kiali graph, test access through the waypoint and count requests to each Reviews version. |
+
 ## Local cluster
 
 Run these commands in one shell with Docker running, k3d 5.8.3 and kubectl 1.36 installed. Use a separate kubeconfig so the lab only targets this cluster.
