@@ -190,6 +190,7 @@ Exercise 5.5 is a written comparison submitted directly on the course page.
 | --- | --- | --- |
 | [5.6](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/5.6/knative) | [Knative](knative/) | Call the service, watch it scale to zero and split requests between two revisions. |
 | [5.7](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/5.7/ping_pong) | [Ping-pong](ping_pong/) | Let the Knative Service scale to zero, then fetch the persisted count through Log output. |
+| [5.8](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/5.8/landscape) | [CNCF Landscape](landscape/) | Match the circled projects to their use in the exercises and their dependencies. |
 
 ## Local cluster
 
