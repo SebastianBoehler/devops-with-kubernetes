@@ -76,7 +76,7 @@ spec:
       - command:
         - node
         - writer.mjs
-        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-log-output:7d0392a3fd420f7afd92d50eadde644c879d0c22
+        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-log-output:3195f144cc93f85b0bab05177b1d79545e0e5912
         imagePullPolicy: IfNotPresent
         name: writer
         volumeMounts:
@@ -88,7 +88,7 @@ spec:
             configMapKeyRef:
               key: MESSAGE
               name: log-output-config
-        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-log-output:7d0392a3fd420f7afd92d50eadde644c879d0c22
+        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-log-output:3195f144cc93f85b0bab05177b1d79545e0e5912
         imagePullPolicy: IfNotPresent
         name: reader
         ports:
@@ -140,7 +140,7 @@ spec:
             name: postgres-client
         - secretRef:
             name: postgres-password
-        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-ping-pong:7d0392a3fd420f7afd92d50eadde644c879d0c22
+        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-ping-pong:3195f144cc93f85b0bab05177b1d79545e0e5912
         imagePullPolicy: IfNotPresent
         name: ping-pong
         ports:

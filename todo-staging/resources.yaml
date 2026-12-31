@@ -7,7 +7,7 @@ data:
 kind: ConfigMap
 metadata:
   name: postgres-client
-  namespace: project
+  namespace: staging
 ---
 apiVersion: v1
 data:
@@ -16,13 +16,13 @@ data:
 kind: ConfigMap
 metadata:
   name: todo-config
-  namespace: project
+  namespace: staging
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: nats
-  namespace: project
+  namespace: staging
 spec:
   ports:
   - port: 4222
@@ -33,7 +33,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: postgres
-  namespace: project
+  namespace: staging
 spec:
   clusterIP: None
   ports:
@@ -46,7 +46,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: todo-app
-  namespace: project
+  namespace: staging
 spec:
   ports:
   - port: 80
@@ -59,7 +59,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: todo-backend
-  namespace: project
+  namespace: staging
 spec:
   ports:
   - port: 80
@@ -72,7 +72,7 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: todo-photos
-  namespace: project
+  namespace: staging
 spec:
   accessModes:
   - ReadWriteOnce
@@ -85,7 +85,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: broadcaster
-  namespace: project
+  namespace: staging
 spec:
   replicas: 6
   selector:
@@ -98,12 +98,9 @@ spec:
     spec:
       containers:
       - env:
-        - name: WEBHOOK_URL
-          valueFrom:
-            secretKeyRef:
-              key: WEBHOOK_URL
-              name: broadcaster-webhook
-        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-broadcaster:7d0392a3fd420f7afd92d50eadde644c879d0c22
+        - name: LOG_ONLY
+          value: "true"
+        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-broadcaster:3195f144cc93f85b0bab05177b1d79545e0e5912
         imagePullPolicy: IfNotPresent
         name: broadcaster
         resources:
@@ -118,7 +115,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: nats
-  namespace: project
+  namespace: staging
 spec:
   replicas: 1
   selector:
@@ -153,7 +150,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: todo-app
-  namespace: project
+  namespace: staging
 spec:
   replicas: 1
   selector:
@@ -183,7 +180,7 @@ spec:
         envFrom:
         - configMapRef:
             name: todo-config
-        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-todo-app:7d0392a3fd420f7afd92d50eadde644c879d0c22
+        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-todo-app:3195f144cc93f85b0bab05177b1d79545e0e5912
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 2
@@ -224,7 +221,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: todo-backend
-  namespace: project
+  namespace: staging
 spec:
   replicas: 1
   selector:
@@ -248,7 +245,7 @@ spec:
             name: postgres-client
         - secretRef:
             name: postgres-password
-        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-todo-backend:7d0392a3fd420f7afd92d50eadde644c879d0c22
+        image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-todo-backend:3195f144cc93f85b0bab05177b1d79545e0e5912
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 2
@@ -297,7 +294,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: postgres
-  namespace: project
+  namespace: staging
 spec:
   replicas: 1
   selector:
@@ -348,7 +345,7 @@ apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: wikipedia-todo
-  namespace: project
+  namespace: staging
 spec:
   concurrencyPolicy: Forbid
   jobTemplate:
@@ -368,7 +365,7 @@ spec:
             envFrom:
             - configMapRef:
                 name: todo-config
-            image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-todo-job:7d0392a3fd420f7afd92d50eadde644c879d0c22
+            image: ghcr.io/sebastianboehler/devops-with-kubernetes/dwk-todo-job:3195f144cc93f85b0bab05177b1d79545e0e5912
             imagePullPolicy: IfNotPresent
             name: wikipedia-todo
             resources:
@@ -385,11 +382,12 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: todo-app
-  namespace: project
+  namespace: staging
 spec:
   ingressClassName: traefik
   rules:
-  - http:
+  - host: staging.localhost
+    http:
       paths:
       - backend:
           service:
