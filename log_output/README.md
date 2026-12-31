@@ -1,5 +1,41 @@
 # Log output
 
+## 5.3 Log output in the service mesh
+
+Start a fresh k3d cluster with Istio ambient, Gateway API, Prometheus and Kiali as in [5.2](../istio/). Skip the Bookinfo resources and policies. Use the same kubeconfig and set `CLUSTER` to the cluster name. Run from the repository root.
+
+```sh
+test "$(kubectl config current-context)" = "k3d-${CLUSTER:?Set CLUSTER}"
+docker build -t dwk-log-output:5.3 log_output
+docker build -t dwk-ping-pong:4.1 ping_pong
+k3d image import -c "$CLUSTER" dwk-log-output:5.3 dwk-ping-pong:4.1
+kubectl apply -f namespaces/exercises.yaml
+kubectl label namespace exercises istio.io/dataplane-mode=ambient
+istioctl waypoint apply -n exercises --enroll-namespace --wait
+openssl rand -hex 32 | tr -d '\n' | kubectl -n exercises create secret generic postgres-password --from-file=PGPASSWORD=/dev/stdin
+kubectl kustomize log_output/mesh --load-restrictor LoadRestrictionsNone | kubectl apply -f -
+kubectl -n exercises wait --for=condition=Available deployments --all --timeout=5m
+kubectl -n exercises describe httproute greeter
+kubectl -n exercises port-forward service/log-output 8083:80
+```
+
+The [overlay](mesh/kustomization.yaml) reads the sibling Ping-pong and PostgreSQL manifests and sets `GREETER_URL` on the reader. The earlier deployments keep their original response. Open [the status page](http://127.0.0.1:8083/status) or sample it in a second terminal.
+
+```sh
+for i in $(seq 1 400); do
+  curl -fsS http://127.0.0.1:8083/status | grep '^Greeting:'
+  sleep 0.15
+done | sort | uniq -c
+```
+
+The reader calls [greeter-svc](mesh/greeter.yaml) once per status request. The [HTTPRoute](mesh/split.yaml) attaches to this Service. The waypoint sends 75% of requests to `greeter-svc-1` and 25% to `greeter-svc-2` by weight. Each Service selects one version of the [greeter](greeter.mjs).
+
+In Kiali, choose **Traffic Graph**, namespace **exercises**, then **Display → Traffic Distribution**. Kiali includes calls to Ping-pong and readiness probes. Compare the two greeter branches with each other.
+
+Of 2,000 status responses, 1,458 came from v1 and 542 from v2 (72.9% and 27.1%). In the graph, Ping-pong accounts for half of the outgoing calls. The greeter shares of 36.5% and 13.5% correspond to 73% and 27% of greeter traffic.
+
+![Kiali showing the two greeter versions and Ping-pong](mesh/kiali.png)
+
 ## GitOps
 
 Follow the [cluster setup](https://github.com/SebastianBoehler/devops-with-kubernetes-config/tree/4.10#bootstrap). Argo CD deploys both Log output containers, Ping-pong and PostgreSQL from the [configuration repository](https://github.com/SebastianBoehler/devops-with-kubernetes-config/tree/4.10/log-output). After pushing code to `main`, check the image tags and open [the status endpoint](http://localhost:8083/status) through the port forward.

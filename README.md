@@ -177,6 +177,7 @@ Check the context before applying any manifests. Run the application instruction
 | Exercise | Application | What to check |
 | --- | --- | --- |
 | [5.2](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/5.2/istio) | [Bookinfo](istio/) | Inspect the Kiali graph, test access through the waypoint and count requests to each Reviews version. |
+| [5.3](https://github.com/SebastianBoehler/devops-with-kubernetes/tree/5.3/log_output) | [Log output](log_output/) | Check the greeting in each status response and the 75/25 HTTPRoute in Kiali. |
 
 ## Local cluster
 
